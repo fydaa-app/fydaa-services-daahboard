@@ -91,16 +91,20 @@ export default function PaRRVAPortfolioSyncModal({
 
     const parsedItems: PortfolioModelItem[] = [];
 
-    // Helper to find ticker and isin from stock id or name
+    // Helper to find ticker and isin from stock id, ticker, or name
     const findStockInfo = (val: string | number) => {
+      const cleanVal = String(val).replace(/['"]/g, '').trim();
       const match = allStocks.find(
-        (s) => String(s.id) === String(val) || s.stockName?.toLowerCase() === String(val).toLowerCase()
+        (s) =>
+          String(s.id) === cleanVal ||
+          s.ticker?.toUpperCase() === cleanVal.toUpperCase() ||
+          s.stockName?.toLowerCase() === cleanVal.toLowerCase()
       );
-      const fallbackTicker = typeof val === 'string' && isNaN(Number(val)) ? val.toUpperCase() : `STOCK_${val}`;
+      const fallbackTicker = isNaN(Number(cleanVal)) ? cleanVal.toUpperCase() : `STOCK_${cleanVal}`;
       return {
         ticker: match?.ticker || fallbackTicker,
         isin: match?.isin?.trim() || '',
-        name: match?.stockName || String(val),
+        name: match?.stockName || cleanVal,
       };
     };
 
@@ -176,8 +180,13 @@ export default function PaRRVAPortfolioSyncModal({
 
     // 2. Fallback to stockIds & weights if empty
     if (parsedItems.length === 0 && portfolio.stockIds) {
-      const ids = portfolio.stockIds.split(',').map((s) => s.trim()).filter(Boolean);
-      const weights = (portfolio.weights || '').split(',').map((w) => parseFloat(w.trim()) || 0);
+      const ids = portfolio.stockIds
+        .split(',')
+        .map((s) => s.trim().replace(/['"]/g, ''))
+        .filter(Boolean);
+      const weights = (portfolio.weights || '')
+        .split(',')
+        .map((w) => parseFloat(w.trim().replace(/['"]/g, '')) || 0);
 
       ids.forEach((id, idx) => {
         const info = findStockInfo(id);
