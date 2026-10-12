@@ -24,6 +24,7 @@ interface StockItem {
   id: string | number;
   stockName: string;
   ticker?: string;
+  isin?: string;
 }
 
 interface AuditLogItem {
@@ -119,14 +120,25 @@ export default function PaRRVACompliancePage() {
     return (id && syncRecords[String(id)]) || (name && syncRecords[name]) || getPortfolioComplianceStatus(id, name);
   };
 
-  // Helper to find ticker
+  // Helper to find ticker and isin from stock id, ticker, or name
   const findStockInfo = (val: string | number) => {
+    const cleanVal = String(val).replace(/['"]/g, "").trim();
     const match = stockCatalog.find(
-      (s) => String(s.id) === String(val) || s.stockName?.toLowerCase() === String(val).toLowerCase()
+      (s) =>
+        String(s.id) === cleanVal ||
+        s.ticker?.toUpperCase() === cleanVal.toUpperCase() ||
+        s.stockName?.toLowerCase() === cleanVal.toLowerCase()
     );
+    const fallbackTicker = isNaN(Number(cleanVal)) ? cleanVal.toUpperCase() : `STOCK_${cleanVal}`;
+    const rawTicker = match?.ticker || fallbackTicker;
+    const rawIsin = match?.isin?.trim() || "";
+    const isinIsTicker = rawIsin.toUpperCase() === rawTicker.toUpperCase();
+    const isValidIsin = !isinIsTicker && /^IN[A-Z0-9]{10}$/i.test(rawIsin);
+
     return {
-      ticker: match?.ticker || (typeof val === "string" && isNaN(Number(val)) ? val.toUpperCase() : `STOCK_${val}`),
-      name: match?.stockName || String(val),
+      ticker: rawTicker,
+      isin: isValidIsin ? rawIsin.toUpperCase() : (match?.isin?.trim() || ""),
+      name: match?.stockName || cleanVal,
     };
   };
 
@@ -176,7 +188,7 @@ export default function PaRRVACompliancePage() {
                 : rawWeight;
 
               parsed.push({
-                ISIN: info.ticker,
+                ISIN: info.isin,
                 Symbol: info.ticker,
                 CompanyName: `${info.name} (${cat})`,
                 Weightage: effectiveWeight,
@@ -204,7 +216,7 @@ export default function PaRRVACompliancePage() {
         const info = findStockInfo(id);
         const weight = weights[idx] ?? (weights.length === 1 ? weights[0] : 0);
         parsed.push({
-          ISIN: info.ticker,
+          ISIN: info.isin,
           Symbol: info.ticker,
           CompanyName: info.name,
           Weightage: weight,
@@ -377,6 +389,26 @@ export default function PaRRVACompliancePage() {
       return;
     }
 
+    // Validate 12-char ISIN
+    const invalidHoldings = portfolioItems.filter((item) => {
+      const isin = (item.ISIN || "").trim().toUpperCase();
+      const symbol = (item.Symbol || "").trim().toUpperCase();
+      if (!isin) return true;
+      if (isin === symbol) return true;
+      return !/^IN[A-Z0-9]{10}$/i.test(isin);
+    });
+
+    if (invalidHoldings.length > 0) {
+      const names = invalidHoldings
+        .map((h) => `${h.Symbol || h.CompanyName || "Holding"} (ISIN: "${h.ISIN || "Empty"}")`)
+        .join(", ");
+      toast.error(
+        `Invalid ISIN for: ${names}. ISIN must be a 12-character code starting with 'IN' (e.g. INE216P01012 for AAVAS). Ticker cannot be used!`,
+        { duration: 7000 }
+      );
+      return;
+    }
+
     try {
       setSyncingPortfolio(true);
       const payload = {
@@ -385,11 +417,11 @@ export default function PaRRVACompliancePage() {
         portfolioType,
         stopPortfolio,
         details: portfolioItems.map((item) => ({
-          ISIN: item.ISIN || item.Symbol || "RELIANCE",
+          ISIN: (item.ISIN || "").trim().toUpperCase(),
           Weightage: Number(item.Weightage),
           ExchangeName: item.ExchangeName || "NSE",
           IfMutualFund: item.IfMutualFund || "NO",
-          Symbol: item.Symbol || item.ISIN,
+          Symbol: item.Symbol || "",
           CompanyName: item.CompanyName || "",
         })),
       };
@@ -455,11 +487,11 @@ export default function PaRRVACompliancePage() {
         portfolioType: "Equity",
         stopPortfolio: "No" as const,
         details: holdings.map((item) => ({
-          ISIN: item.ISIN || item.Symbol || "RELIANCE",
+          ISIN: (item.ISIN || "").trim().toUpperCase(),
           Weightage: Number(item.Weightage),
           ExchangeName: item.ExchangeName || "NSE",
           IfMutualFund: item.IfMutualFund || "NO",
-          Symbol: item.Symbol || item.ISIN,
+          Symbol: item.Symbol || "",
           CompanyName: item.CompanyName || "",
         })),
       };
@@ -1568,14 +1600,17 @@ export default function PaRRVACompliancePage() {
                                 onChange={(e) => {
                                   const val = e.target.value.toUpperCase();
                                   const matchedStock = stockCatalog.find(
-                                    (s) => s.ticker?.toUpperCase() === val || s.stockName?.toUpperCase() === val
+                                    (s) =>
+                                      s.ticker?.toUpperCase() === val ||
+                                      s.stockName?.toUpperCase() === val ||
+                                      s.isin?.toUpperCase() === val
                                   );
                                   setPortfolioItems((prev) => {
                                     const next = [...prev];
                                     next[idx] = {
                                       ...next[idx],
-                                      ISIN: matchedStock?.ticker || val,
-                                      Symbol: matchedStock?.ticker || val,
+                                      ISIN: matchedStock?.isin || val,
+                                      Symbol: matchedStock?.ticker || next[idx].Symbol || val,
                                       CompanyName: matchedStock?.stockName || next[idx].CompanyName,
                                     };
                                     return next;

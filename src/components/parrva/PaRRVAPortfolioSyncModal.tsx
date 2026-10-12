@@ -101,9 +101,16 @@ export default function PaRRVAPortfolioSyncModal({
           s.stockName?.toLowerCase() === cleanVal.toLowerCase()
       );
       const fallbackTicker = isNaN(Number(cleanVal)) ? cleanVal.toUpperCase() : `STOCK_${cleanVal}`;
+      const rawTicker = match?.ticker || fallbackTicker;
+      const rawIsin = match?.isin?.trim() || '';
+
+      // If DB has ISIN set as ticker itself (e.g. "GOLDBEES"), or length != 12, discard it
+      const isinIsTicker = rawIsin.toUpperCase() === rawTicker.toUpperCase();
+      const isValidIsin = !isinIsTicker && /^IN[A-Z0-9]{10}$/i.test(rawIsin);
+
       return {
-        ticker: match?.ticker || fallbackTicker,
-        isin: match?.isin?.trim() || '',
+        ticker: rawTicker,
+        isin: isValidIsin ? rawIsin.toUpperCase() : '',
         name: match?.stockName || cleanVal,
       };
     };
@@ -308,10 +315,23 @@ export default function PaRRVAPortfolioSyncModal({
       return;
     }
 
-    // Strict ISIN check: ticker is not allowed in ISIN
-    const missingIsin = items.filter((item) => !item.ISIN || !item.ISIN.trim());
-    if (missingIsin.length > 0) {
-      toast.error('All holdings must have a valid ISIN. Ticker cannot be used in ISIN field.');
+    // Strict 12-character ISIN check: ticker is NOT allowed as ISIN
+    const invalidHoldings = items.filter((item) => {
+      const isin = (item.ISIN || '').trim().toUpperCase();
+      const symbol = (item.Symbol || '').trim().toUpperCase();
+      if (!isin) return true;
+      if (isin === symbol) return true; // Ticker passed as ISIN
+      return !/^IN[A-Z0-9]{10}$/i.test(isin); // Must be 12-character alphanumeric starting with IN
+    });
+
+    if (invalidHoldings.length > 0) {
+      const names = invalidHoldings
+        .map((h) => `${h.Symbol || h.CompanyName || 'Holding'} (ISIN: "${h.ISIN || 'Empty'}")`)
+        .join(', ');
+      toast.error(
+        `Invalid ISIN for: ${names}. ISIN must be a 12-character code starting with 'IN' (e.g. INF204KB14I2 for GOLDBEES, INE002A01018 for RELIANCE). Ticker cannot be used!`,
+        { duration: 7000 }
+      );
       return;
     }
 
