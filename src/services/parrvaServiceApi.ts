@@ -128,11 +128,11 @@ class PaRRVAServiceApi extends APIClient {
         isLive: true,
         environment: 'production',
         details: payload.details.map(item => ({
-          ISIN: item.ISIN || item.Symbol || 'RELIANCE',
+          ISIN: item.ISIN ? item.ISIN.trim().toUpperCase() : '',
           Weightage: Number((Number(item.Weightage) / 100).toFixed(6)),
           ExchangeName: item.ExchangeName || 'NSE',
           IfMutualFund: item.IfMutualFund || 'NO',
-          Symbol: item.Symbol || item.ISIN,
+          Symbol: item.Symbol || '',
           CompanyName: item.CompanyName || '',
         })),
       };

@@ -28,6 +28,7 @@ interface StockItem {
   id: string;
   stockName: string;
   ticker: string;
+  isin?: string;
 }
 
 interface PaRRVAPortfolioSyncModalProps {
@@ -90,13 +91,15 @@ export default function PaRRVAPortfolioSyncModal({
 
     const parsedItems: PortfolioModelItem[] = [];
 
-    // Helper to find ticker from stock id or name
+    // Helper to find ticker and isin from stock id or name
     const findStockInfo = (val: string | number) => {
       const match = allStocks.find(
         (s) => String(s.id) === String(val) || s.stockName?.toLowerCase() === String(val).toLowerCase()
       );
+      const fallbackTicker = typeof val === 'string' && isNaN(Number(val)) ? val.toUpperCase() : `STOCK_${val}`;
       return {
-        ticker: match?.ticker || (typeof val === 'string' && isNaN(Number(val)) ? val.toUpperCase() : `STOCK_${val}`),
+        ticker: match?.ticker || fallbackTicker,
+        isin: match?.isin?.trim() || '',
         name: match?.stockName || String(val),
       };
     };
@@ -150,7 +153,7 @@ export default function PaRRVAPortfolioSyncModal({
                 : rawWeight;
 
               parsedItems.push({
-                ISIN: info.ticker,
+                ISIN: info.isin,
                 Symbol: info.ticker,
                 CompanyName: `${info.name} (${cat})`,
                 Weightage: effectiveWeight,
@@ -180,7 +183,7 @@ export default function PaRRVAPortfolioSyncModal({
         const info = findStockInfo(id);
         const weight = weights[idx] ?? (weights.length === 1 ? weights[0] : 0);
         parsedItems.push({
-          ISIN: info.ticker,
+          ISIN: info.isin,
           Symbol: info.ticker,
           CompanyName: info.name,
           Weightage: weight,
@@ -219,7 +222,7 @@ export default function PaRRVAPortfolioSyncModal({
   const handleIsinChange = (index: number, isin: string) => {
     setItems((prev) => {
       const next = [...prev];
-      next[index] = { ...next[index], ISIN: isin.toUpperCase(), Symbol: isin.toUpperCase() };
+      next[index] = { ...next[index], ISIN: isin.toUpperCase().trim() };
       return next;
     });
   };
@@ -228,9 +231,9 @@ export default function PaRRVAPortfolioSyncModal({
     setItems((prev) => [
       ...prev,
       {
-        ISIN: 'INFY',
-        Symbol: 'INFY',
-        CompanyName: 'Infosys Limited',
+        ISIN: '',
+        Symbol: '',
+        CompanyName: '',
         Weightage: 0,
         ExchangeName: 'NSE',
         IfMutualFund: 'NO',
@@ -296,6 +299,13 @@ export default function PaRRVAPortfolioSyncModal({
       return;
     }
 
+    // Strict ISIN check: ticker is not allowed in ISIN
+    const missingIsin = items.filter((item) => !item.ISIN || !item.ISIN.trim());
+    if (missingIsin.length > 0) {
+      toast.error('All holdings must have a valid ISIN. Ticker cannot be used in ISIN field.');
+      return;
+    }
+
     try {
       setLoading(true);
       const payload = {
@@ -304,11 +314,11 @@ export default function PaRRVAPortfolioSyncModal({
         portfolioType,
         stopPortfolio,
         details: items.map((item) => ({
-          ISIN: item.ISIN || item.Symbol || 'RELIANCE',
+          ISIN: item.ISIN.trim().toUpperCase(),
           Weightage: Number(item.Weightage),
           ExchangeName: item.ExchangeName || 'NSE',
           IfMutualFund: item.IfMutualFund || 'NO',
-          Symbol: item.Symbol || item.ISIN,
+          Symbol: item.Symbol || '',
           CompanyName: item.CompanyName || '',
         })),
       };
@@ -502,7 +512,8 @@ export default function PaRRVAPortfolioSyncModal({
               <table className="w-full text-left text-sm">
                 <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/60 dark:text-gray-400">
                   <tr>
-                    <th className="px-4 py-3">Ticker / ISIN</th>
+                    <th className="px-4 py-3">ISIN</th>
+                    <th className="px-4 py-3">Ticker / Symbol</th>
                     <th className="px-4 py-3">Security Name</th>
                     <th className="px-4 py-3">Exchange</th>
                     <th className="px-4 py-3">Weight (%)</th>
@@ -517,12 +528,16 @@ export default function PaRRVAPortfolioSyncModal({
                           type="text"
                           value={item.ISIN}
                           onChange={(e) => handleIsinChange(idx, e.target.value)}
-                          className="w-28 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-bold text-gray-900 uppercase dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-                          placeholder="RELIANCE"
+                          className="w-36 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-mono font-bold text-gray-900 uppercase dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                          placeholder="e.g. INE002A01018"
+                          maxLength={12}
                         />
                       </td>
+                      <td className="px-4 py-2.5 text-xs font-semibold text-gray-700 dark:text-gray-300">
+                        {item.Symbol || '-'}
+                      </td>
                       <td className="px-4 py-2.5 text-xs text-gray-600 dark:text-gray-300">
-                        {item.CompanyName || item.Symbol || item.ISIN}
+                        {item.CompanyName || item.Symbol || '-'}
                       </td>
                       <td className="px-4 py-2.5">
                         <select
