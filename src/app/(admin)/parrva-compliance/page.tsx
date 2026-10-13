@@ -82,7 +82,7 @@ export default function PaRRVACompliancePage() {
   const [portfolioProductName, setPortfolioProductName] = useState("savestment");
   const [portfolioNameInput, setPortfolioNameInput] = useState("");
   const [portfolioType, setPortfolioType] = useState("Equity");
-  const [stopPortfolio, setStopPortfolio] = useState<"No" | "Yes">("No");
+  const [stopPortfolio, setStopPortfolio] = useState<"NO" | "YES">("NO");
   const [portfolioItems, setPortfolioItems] = useState<PortfolioModelItem[]>([]);
   const [syncingPortfolio, setSyncingPortfolio] = useState(false);
   const [quickSyncingId, setQuickSyncingId] = useState<number | null>(null);
@@ -300,7 +300,7 @@ export default function PaRRVACompliancePage() {
     setPortfolioNameInput(selected.portfolioName || `Portfolio_${selected.id}`);
     setPortfolioProductName("savestment");
     setPortfolioType("Equity");
-    setStopPortfolio("No");
+    setStopPortfolio("NO");
 
     const parsedItems = parsePortfolioHoldings(selected);
 
@@ -384,18 +384,30 @@ export default function PaRRVACompliancePage() {
 
   // Handlers for Portfolio Sync
   const handleSyncPortfolio = async () => {
-    if (!isPortfolioWeightValid) {
-      toast.error(`Total weightage must be 100%. Current: ${portfolioTotalWeight.toFixed(2)}%`);
+    if (portfolioItems.length === 0) {
+      toast.error("Please add at least one stock to sync");
       return;
     }
 
-    // Validate 12-char ISIN
+    // 1. Check for missing / empty ISIN
+    const emptyIsinHoldings = portfolioItems.filter((item) => !(item.ISIN || "").trim());
+    if (emptyIsinHoldings.length > 0) {
+      const names = emptyIsinHoldings
+        .map((h) => h.Symbol || h.CompanyName || "Holding")
+        .join(", ");
+      toast.error(
+        `ISIN should not be empty! Missing ISIN for: ${names}. Kripya valid 12-digit ISIN enter karein.`,
+        { duration: 7000 }
+      );
+      return;
+    }
+
+    // 2. Strict 12-character ISIN check: ticker is NOT allowed as ISIN
     const invalidHoldings = portfolioItems.filter((item) => {
       const isin = (item.ISIN || "").trim().toUpperCase();
       const symbol = (item.Symbol || "").trim().toUpperCase();
-      if (!isin) return true;
-      if (isin === symbol) return true;
-      return !/^IN[A-Z0-9]{10}$/i.test(isin);
+      if (isin === symbol) return true; // Ticker passed as ISIN
+      return !/^[A-Z]{2}[A-Z0-9]{10}$/i.test(isin);
     });
 
     if (invalidHoldings.length > 0) {
@@ -403,19 +415,42 @@ export default function PaRRVACompliancePage() {
         .map((h) => `${h.Symbol || h.CompanyName || "Holding"} (ISIN: "${h.ISIN || "Empty"}")`)
         .join(", ");
       toast.error(
-        `Invalid ISIN for: ${names}. ISIN must be a 12-character code starting with 'IN' (e.g. INE216P01012 for AAVAS). Ticker cannot be used!`,
+        `Invalid ISIN format for: ${names}. ISIN must be a 12-character code (e.g. US0378331005 for Apple, INE216P01012 for AAVAS). Ticker cannot be used!`,
         { duration: 7000 }
       );
       return;
     }
 
+    // 3. Weightage cannot be zero or negative
+    const zeroOrNegativeWeights = portfolioItems.filter(
+      (item) => Number(item.Weightage) <= 0 || isNaN(Number(item.Weightage))
+    );
+    if (zeroOrNegativeWeights.length > 0) {
+      const names = zeroOrNegativeWeights
+        .map((h) => `${h.Symbol || h.CompanyName || "Holding"} (${h.Weightage}%)`)
+        .join(", ");
+      toast.error(
+        `Value should not be zero or negative! Weightage error for: ${names}. Har stock ka weightage 0% se bada hona chahiye.`,
+        { duration: 7000 }
+      );
+      return;
+    }
+
+    // 4. Total weightage must be 100%
+    if (!isPortfolioWeightValid) {
+      toast.error(`Total weightage must be 100%. Current: ${portfolioTotalWeight.toFixed(2)}%`);
+      return;
+    }
+
     try {
       setSyncingPortfolio(true);
+      const stopVal: "NO" | "YES" = stopPortfolio.toUpperCase() === "YES" ? "YES" : "NO";
       const payload = {
         productName: portfolioProductName,
         portfolioName: portfolioNameInput,
         portfolioType,
-        stopPortfolio,
+        stopPortfolio: stopVal,
+        StopPortfolio: stopVal,
         details: portfolioItems.map((item) => ({
           ISIN: (item.ISIN || "").trim().toUpperCase(),
           Weightage: Number(item.Weightage),
@@ -473,6 +508,53 @@ export default function PaRRVACompliancePage() {
         return;
       }
 
+      // 1. Check for missing / empty ISIN
+      const emptyIsinHoldings = holdings.filter((item) => !(item.ISIN || "").trim());
+      if (emptyIsinHoldings.length > 0) {
+        const names = emptyIsinHoldings
+          .map((h) => h.Symbol || h.CompanyName || "Holding")
+          .join(", ");
+        toast.error(
+          `ISIN should not be empty! Portfolio "${portfolio.portfolioName}" me ISIN missing hai for: ${names}.`,
+          { duration: 7000 }
+        );
+        return;
+      }
+
+      // 2. Strict 12-character ISIN check
+      const invalidHoldings = holdings.filter((item) => {
+        const isin = (item.ISIN || "").trim().toUpperCase();
+        const symbol = (item.Symbol || "").trim().toUpperCase();
+        if (isin === symbol) return true;
+        return !/^[A-Z]{2}[A-Z0-9]{10}$/i.test(isin);
+      });
+
+      if (invalidHoldings.length > 0) {
+        const names = invalidHoldings
+          .map((h) => `${h.Symbol || h.CompanyName || "Holding"} (ISIN: "${h.ISIN || "Empty"}")`)
+          .join(", ");
+        toast.error(
+          `Invalid ISIN format in "${portfolio.portfolioName}" for: ${names}. ISIN 12 characters hona chahiye.`,
+          { duration: 7000 }
+        );
+        return;
+      }
+
+      // 3. Weightage cannot be zero or negative
+      const zeroOrNegativeWeights = holdings.filter(
+        (item) => Number(item.Weightage) <= 0 || isNaN(Number(item.Weightage))
+      );
+      if (zeroOrNegativeWeights.length > 0) {
+        const names = zeroOrNegativeWeights
+          .map((h) => `${h.Symbol || h.CompanyName || "Holding"} (${h.Weightage}%)`)
+          .join(", ");
+        toast.error(
+          `Value should not be zero or negative! Weightage error in "${portfolio.portfolioName}" for: ${names}.`,
+          { duration: 7000 }
+        );
+        return;
+      }
+
       const totalW = holdings.reduce((sum, h) => sum + (Number(h.Weightage) || 0), 0);
       if (Math.abs(totalW - 100) > 0.1) {
         // Auto normalize
@@ -485,7 +567,8 @@ export default function PaRRVACompliancePage() {
         productName: "savestment",
         portfolioName: portfolio.portfolioName || `Portfolio_${portfolio.id}`,
         portfolioType: "Equity",
-        stopPortfolio: "No" as const,
+        stopPortfolio: "NO" as const,
+        StopPortfolio: "NO" as const,
         details: holdings.map((item) => ({
           ISIN: (item.ISIN || "").trim().toUpperCase(),
           Weightage: Number(item.Weightage),
@@ -1467,11 +1550,11 @@ export default function PaRRVACompliancePage() {
                     </label>
                     <select
                       value={stopPortfolio}
-                      onChange={(e) => setStopPortfolio(e.target.value as "No" | "Yes")}
+                      onChange={(e) => setStopPortfolio(e.target.value as "NO" | "YES")}
                       className="mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-900 focus:border-emerald-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                     >
-                      <option value="No">No (Active Live Model)</option>
-                      <option value="Yes">Yes (Discontinued / Stopped)</option>
+                      <option value="NO">NO (Active Live Model)</option>
+                      <option value="YES">YES (Discontinued / Stopped)</option>
                     </select>
                   </div>
                 </div>

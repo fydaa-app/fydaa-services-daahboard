@@ -47,21 +47,36 @@ export default function PaRRVAPortfolioSyncModal({
   const [loading, setLoading] = useState(false);
   const [productName, setProductName] = useState('savestment');
   const [portfolioType, setPortfolioType] = useState('Equity');
-  const [stopPortfolio, setStopPortfolio] = useState<'No' | 'Yes'>('No');
+  const [stopPortfolio, setStopPortfolio] = useState<'NO' | 'YES'>('NO');
   const [items, setItems] = useState<PortfolioModelItem[]>([]);
   const [syncResult, setSyncResult] = useState<APIResponse<Record<string, unknown>> | Record<string, unknown> | null>(null);
   const [allStocks, setAllStocks] = useState<StockItem[]>([]);
   const [fetchingStocks, setFetchingStocks] = useState(false);
 
-  // Load stock catalog once
+  // Load stock catalog (Indian + US) once
   useEffect(() => {
     let isMounted = true;
     async function loadStocks() {
       try {
         setFetchingStocks(true);
-        const res = await stockManagementServiceApi.getStockList();
-        if (isMounted && res?.data) {
-          setAllStocks(res.data);
+        const [res, usRes] = await Promise.allSettled([
+          stockManagementServiceApi.getStockList(),
+          stockManagementServiceApi.getUsStockList(),
+        ]);
+        const catalog: StockItem[] = [];
+        if (res.status === 'fulfilled' && res.value?.data) {
+          catalog.push(...res.value.data);
+        }
+        if (usRes.status === 'fulfilled' && usRes.value?.data) {
+          const existingIds = new Set(catalog.map((s) => String(s.id)));
+          usRes.value.data.forEach((s) => {
+            if (!existingIds.has(String(s.id))) {
+              catalog.push(s);
+            }
+          });
+        }
+        if (isMounted) {
+          setAllStocks(catalog);
         }
       } catch (err) {
         console.error('Error fetching stock catalog for PaRRVA sync:', err);
@@ -87,7 +102,7 @@ export default function PaRRVAPortfolioSyncModal({
     setSyncResult(null);
     setProductName('savestment');
     setPortfolioType('Equity');
-    setStopPortfolio('No');
+    setStopPortfolio('NO');
 
     const parsedItems: PortfolioModelItem[] = [];
 
@@ -104,13 +119,12 @@ export default function PaRRVAPortfolioSyncModal({
       const rawTicker = match?.ticker || fallbackTicker;
       const rawIsin = match?.isin?.trim() || '';
 
-      // If DB has ISIN set as ticker itself (e.g. "GOLDBEES"), or length != 12, discard it
+      // Discard only if ISIN is identical to ticker itself (e.g. "GOLDBEES")
       const isinIsTicker = rawIsin.toUpperCase() === rawTicker.toUpperCase();
-      const isValidIsin = !isinIsTicker && /^IN[A-Z0-9]{10}$/i.test(rawIsin);
 
       return {
         ticker: rawTicker,
-        isin: isValidIsin ? rawIsin.toUpperCase() : '',
+        isin: isinIsTicker ? '' : (rawIsin ? rawIsin.toUpperCase() : ''),
         name: match?.stockName || cleanVal,
       };
     };
@@ -310,18 +324,25 @@ export default function PaRRVAPortfolioSyncModal({
       return;
     }
 
-    if (!isWeightValid) {
-      toast.error(`Total weightage must be exactly 100%. Current: ${totalWeight.toFixed(2)}%`);
+    // 1. Check for missing / empty ISIN
+    const emptyIsinHoldings = items.filter((item) => !(item.ISIN || '').trim());
+    if (emptyIsinHoldings.length > 0) {
+      const names = emptyIsinHoldings
+        .map((h) => h.Symbol || h.CompanyName || 'Holding')
+        .join(', ');
+      toast.error(
+        `ISIN should not be empty! Missing ISIN for: ${names}. Kripya valid 12-digit ISIN enter karein.`,
+        { duration: 7000 }
+      );
       return;
     }
 
-    // Strict 12-character ISIN check: ticker is NOT allowed as ISIN
+    // 2. Strict 12-character ISIN check: ticker is NOT allowed as ISIN
     const invalidHoldings = items.filter((item) => {
       const isin = (item.ISIN || '').trim().toUpperCase();
       const symbol = (item.Symbol || '').trim().toUpperCase();
-      if (!isin) return true;
       if (isin === symbol) return true; // Ticker passed as ISIN
-      return !/^IN[A-Z0-9]{10}$/i.test(isin); // Must be 12-character alphanumeric starting with IN
+      return !/^[A-Z]{2}[A-Z0-9]{10}$/i.test(isin); // Must be 12-character alphanumeric (e.g. IN for India, US for USA)
     });
 
     if (invalidHoldings.length > 0) {
@@ -329,19 +350,40 @@ export default function PaRRVAPortfolioSyncModal({
         .map((h) => `${h.Symbol || h.CompanyName || 'Holding'} (ISIN: "${h.ISIN || 'Empty'}")`)
         .join(', ');
       toast.error(
-        `Invalid ISIN for: ${names}. ISIN must be a 12-character code starting with 'IN' (e.g. INF204KB14I2 for GOLDBEES, INE002A01018 for RELIANCE). Ticker cannot be used!`,
+        `Invalid ISIN format for: ${names}. ISIN must be a 12-character code (e.g. US0378331005 for Apple, INE216P01012 for AAVAS). Ticker cannot be used!`,
         { duration: 7000 }
       );
       return;
     }
 
+    // 3. Weightage cannot be zero or negative
+    const zeroOrNegativeWeights = items.filter((item) => Number(item.Weightage) <= 0 || isNaN(Number(item.Weightage)));
+    if (zeroOrNegativeWeights.length > 0) {
+      const names = zeroOrNegativeWeights
+        .map((h) => `${h.Symbol || h.CompanyName || 'Holding'} (${h.Weightage}%)`)
+        .join(', ');
+      toast.error(
+        `Value should not be zero or negative! Weightage error for: ${names}. Har stock ka weightage 0% se bada hona chahiye.`,
+        { duration: 7000 }
+      );
+      return;
+    }
+
+    // 4. Total weightage must be exactly 100%
+    if (!isWeightValid) {
+      toast.error(`Total weightage must be exactly 100%. Current: ${totalWeight.toFixed(2)}%`);
+      return;
+    }
+
     try {
       setLoading(true);
+      const stopVal: 'NO' | 'YES' = stopPortfolio.toUpperCase() === 'YES' ? 'YES' : 'NO';
       const payload = {
         productName,
         portfolioName: portfolio.portfolioName || `PORTFOLIO_${portfolio.id || Date.now()}`,
         portfolioType,
-        stopPortfolio,
+        stopPortfolio: stopVal,
+        StopPortfolio: stopVal,
         details: items.map((item) => ({
           ISIN: item.ISIN.trim().toUpperCase(),
           Weightage: Number(item.Weightage),
@@ -446,11 +488,11 @@ export default function PaRRVAPortfolioSyncModal({
               <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">Stop Portfolio</span>
               <select
                 value={stopPortfolio}
-                onChange={(e) => setStopPortfolio(e.target.value as 'No' | 'Yes')}
+                onChange={(e) => setStopPortfolio(e.target.value as 'NO' | 'YES')}
                 className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-900 shadow-sm focus:border-emerald-500 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               >
-                <option value="No">No (Active)</option>
-                <option value="Yes">Yes (Discontinue)</option>
+                <option value="NO">NO (Active)</option>
+                <option value="YES">YES (Discontinue)</option>
               </select>
             </div>
           </div>

@@ -13,7 +13,8 @@ export interface SyncPortfolioPayload {
   productName?: 'savestment' | string;
   portfolioName: string;
   portfolioType?: 'Equity' | string;
-  stopPortfolio?: 'No' | 'Yes';
+  stopPortfolio?: 'NO' | 'YES' | 'No' | 'Yes';
+  StopPortfolio?: 'NO' | 'YES' | 'No' | 'Yes';
   details: PortfolioModelItem[];
 }
 
@@ -116,15 +117,29 @@ class PaRRVAServiceApi extends APIClient {
   }
 
   /**
-   * 1. 📊 Sync Model Portfolio to NSE PDC (with savestment, Equity, No, ISIN: ticker, IfMutualFund: NO)
+   * 1. 📊 Sync Model Portfolio to NSE PDC (with savestment, Equity, NO, ISIN, IfMutualFund: NO)
    */
   async syncPortfolio(payload: SyncPortfolioPayload): Promise<APIResponse<Record<string, unknown>>> {
     try {
+      // Defensive pre-validation: never hit API if ISIN is empty or weightage is <= 0
+      for (const item of payload.details) {
+        const isin = (item.ISIN || '').trim();
+        const label = (item.Symbol || item.CompanyName || 'holding').trim();
+        if (!isin) {
+          throw new Error(`ISIN should not be empty for "${label}". API call aborted.`);
+        }
+        if (Number(item.Weightage) <= 0 || isNaN(Number(item.Weightage))) {
+          throw new Error(`Value should not be zero or negative! Weightage is ${item.Weightage}% for "${label}". API call aborted.`);
+        }
+      }
+
+      const stopVal = (payload.StopPortfolio || payload.stopPortfolio || 'NO').toUpperCase() === 'YES' ? 'YES' : 'NO';
       const formattedPayload = {
         productName: payload.productName || 'savestment',
         portfolioName: payload.portfolioName,
         portfolioType: payload.portfolioType || 'Equity',
-        stopPortfolio: payload.stopPortfolio || 'No',
+        stopPortfolio: stopVal,
+        StopPortfolio: stopVal,
         isLive: true,
         environment: 'production',
         details: payload.details.map(item => ({
