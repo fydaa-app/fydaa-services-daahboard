@@ -4,11 +4,12 @@ import React, { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import { parrvaServiceApi, PortfolioModelItem, APIResponse } from '@/services/parrvaServiceApi';
 import { stockManagementServiceApi } from '@/services/stockManagementServiceApi';
-import { saveComplianceSyncRecord } from '@/utils/parrvaStorage';
+import { saveComplianceSyncRecord, isHoldStock } from '@/utils/parrvaStorage';
 
 interface AssetStockField {
   selectValue?: string | number;
   weight?: string | number;
+  recommendationStock?: number;
 }
 
 interface PortfolioLike {
@@ -29,6 +30,7 @@ interface StockItem {
   stockName: string;
   ticker: string;
   isin?: string;
+  recommendationStock?: number;
 }
 
 interface PaRRVAPortfolioSyncModalProps {
@@ -126,6 +128,7 @@ export default function PaRRVAPortfolioSyncModal({
         ticker: rawTicker,
         isin: isinIsTicker ? '' : (rawIsin ? rawIsin.toUpperCase() : ''),
         name: match?.stockName || cleanVal,
+        recommendationStock: match?.recommendationStock,
       };
     };
 
@@ -177,6 +180,15 @@ export default function PaRRVAPortfolioSyncModal({
                 ? Number(((rawWeight * categoryWeight) / 100).toFixed(2))
                 : rawWeight;
 
+              // Check if stock is a HOLD stock (recommendation 2) or has 0/negative weight
+              const isHold = isHoldStock(f.recommendationStock) || isHoldStock(info.recommendationStock);
+              const isZeroOrNegative = isNaN(rawWeight) || rawWeight <= 0 || isNaN(effectiveWeight) || effectiveWeight <= 0;
+
+              // Do NOT send hold stock or 0 weight stock to PaRRVA Compliance
+              if (isHold || isZeroOrNegative) {
+                return;
+              }
+
               parsedItems.push({
                 ISIN: info.isin,
                 Symbol: info.ticker,
@@ -184,19 +196,12 @@ export default function PaRRVAPortfolioSyncModal({
                 Weightage: effectiveWeight,
                 ExchangeName: 'NSE',
                 IfMutualFund: 'NO',
+                recommendationStock: info.recommendationStock ?? f.recommendationStock,
               });
             }
           });
         }
       });
-
-      // Auto-normalize if total weight exceeds 100 due to intra-category 100% weights
-      const currentTotal = parsedItems.reduce((sum, item) => sum + item.Weightage, 0);
-      if (currentTotal > 100.01) {
-        parsedItems.forEach((item) => {
-          item.Weightage = Number(((item.Weightage / currentTotal) * 100).toFixed(2));
-        });
-      }
     }
 
     // 2. Fallback to stockIds & weights if empty
@@ -212,6 +217,15 @@ export default function PaRRVAPortfolioSyncModal({
       ids.forEach((id, idx) => {
         const info = findStockInfo(id);
         const weight = weights[idx] ?? (weights.length === 1 ? weights[0] : 0);
+
+        const isHold = isHoldStock(info.recommendationStock);
+        const isZeroOrNegative = isNaN(weight) || weight <= 0;
+
+        // Do NOT send hold stock or 0 weight stock to PaRRVA Compliance
+        if (isHold || isZeroOrNegative) {
+          return;
+        }
+
         parsedItems.push({
           ISIN: info.isin,
           Symbol: info.ticker,
@@ -219,10 +233,23 @@ export default function PaRRVAPortfolioSyncModal({
           Weightage: weight,
           ExchangeName: 'NSE',
           IfMutualFund: 'NO',
+          recommendationStock: info.recommendationStock,
         });
       });
     }
 
+    // Auto-normalize remaining active securities so allocations sum to 100% for SEBI / NSE PDC compliance
+    const currentTotal = parsedItems.reduce((sum, item) => sum + item.Weightage, 0);
+    if (currentTotal > 0 && Math.abs(currentTotal - 100) > 0.01) {
+      parsedItems.forEach((item) => {
+        item.Weightage = Number(((item.Weightage / currentTotal) * 100).toFixed(2));
+      });
+      const adjustedSum = parsedItems.reduce((sum, item) => sum + item.Weightage, 0);
+      const diff = Number((100 - adjustedSum).toFixed(2));
+      if (diff !== 0 && parsedItems.length > 0) {
+        parsedItems[0].Weightage = Number((parsedItems[0].Weightage + diff).toFixed(2));
+      }
+    }
 
     setItems(parsedItems);
   }, [portfolio, isOpen, allStocks]);
@@ -280,14 +307,27 @@ export default function PaRRVAPortfolioSyncModal({
   };
 
   // Auto-normalize weights so total is exactly 100%
+  // Auto-normalize weights so total is exactly 100% (removing 0% and hold securities)
   const handleAutoNormalizeWeights = () => {
     if (items.length === 0) return;
-    const currentTotal = items.reduce((acc, curr) => acc + (Number(curr.Weightage) || 0), 0);
+    const activeItems = items.filter((item) => {
+      const w = Number(item.Weightage);
+      if (isNaN(w) || w <= 0) return false;
+      const matched = allStocks.find(
+        (s) =>
+          s.ticker?.toUpperCase() === item.Symbol?.toUpperCase() ||
+          s.isin?.toUpperCase() === item.ISIN?.toUpperCase()
+      );
+      return !isHoldStock(item.recommendationStock) && !isHoldStock(matched?.recommendationStock);
+    });
+
+    const targetItems = activeItems.length > 0 ? activeItems : items;
+    const currentTotal = targetItems.reduce((acc, curr) => acc + (Number(curr.Weightage) || 0), 0);
     if (currentTotal <= 0) {
       handleEqualizeWeights();
       return;
     }
-    const updated = items.map((item) => ({
+    const updated = targetItems.map((item) => ({
       ...item,
       Weightage: Number(((Number(item.Weightage || 0) / currentTotal) * 100).toFixed(2)),
     }));
@@ -297,7 +337,7 @@ export default function PaRRVAPortfolioSyncModal({
       updated[0].Weightage = Number((updated[0].Weightage + diff).toFixed(2));
     }
     setItems(updated);
-    toast.success('Allocations automatically balanced to 100.00%');
+    toast.success('Hold & 0% weight securities removed, allocations balanced to 100.00%');
   };
 
   // Distribute weights equally
@@ -319,13 +359,43 @@ export default function PaRRVAPortfolioSyncModal({
   };
 
   const handleSync = async () => {
-    if (items.length === 0) {
-      toast.error('Please add at least one stock to sync');
+    // 0. Automatically filter out any 0 or negative weight holdings, or HOLD securities
+    const activeItems = items.filter((item) => {
+      const weight = Number(item.Weightage);
+      if (isNaN(weight) || weight <= 0) return false;
+      const matched = allStocks.find(
+        (s) =>
+          s.ticker?.toUpperCase() === item.Symbol?.toUpperCase() ||
+          s.isin?.toUpperCase() === item.ISIN?.toUpperCase()
+      );
+      if (isHoldStock(item.recommendationStock) || isHoldStock(matched?.recommendationStock)) {
+        return false;
+      }
+      return true;
+    });
+
+    if (activeItems.length === 0) {
+      toast.error('Please add at least one active non-hold stock with weight > 0 to sync');
       return;
     }
 
+    if (activeItems.length !== items.length) {
+      const activeSum = activeItems.reduce((sum, item) => sum + Number(item.Weightage), 0);
+      if (activeSum > 0 && Math.abs(activeSum - 100) > 0.01) {
+        activeItems.forEach((item) => {
+          item.Weightage = Number(((item.Weightage / activeSum) * 100).toFixed(2));
+        });
+        const diff = Number((100 - activeItems.reduce((sum, i) => sum + i.Weightage, 0)).toFixed(2));
+        if (diff !== 0 && activeItems.length > 0) {
+          activeItems[0].Weightage = Number((activeItems[0].Weightage + diff).toFixed(2));
+        }
+      }
+      setItems(activeItems);
+      toast.success('Hold & 0% weight securities removed, allocations re-balanced to 100%');
+    }
+
     // 1. Check for missing / empty ISIN
-    const emptyIsinHoldings = items.filter((item) => !(item.ISIN || '').trim());
+    const emptyIsinHoldings = activeItems.filter((item) => !(item.ISIN || '').trim());
     if (emptyIsinHoldings.length > 0) {
       const names = emptyIsinHoldings
         .map((h) => h.Symbol || h.CompanyName || 'Holding')
@@ -338,7 +408,7 @@ export default function PaRRVAPortfolioSyncModal({
     }
 
     // 2. Strict 12-character ISIN check: ticker is NOT allowed as ISIN
-    const invalidHoldings = items.filter((item) => {
+    const invalidHoldings = activeItems.filter((item) => {
       const isin = (item.ISIN || '').trim().toUpperCase();
       const symbol = (item.Symbol || '').trim().toUpperCase();
       if (isin === symbol) return true; // Ticker passed as ISIN
@@ -356,22 +426,10 @@ export default function PaRRVAPortfolioSyncModal({
       return;
     }
 
-    // 3. Weightage cannot be zero or negative
-    const zeroOrNegativeWeights = items.filter((item) => Number(item.Weightage) <= 0 || isNaN(Number(item.Weightage)));
-    if (zeroOrNegativeWeights.length > 0) {
-      const names = zeroOrNegativeWeights
-        .map((h) => `${h.Symbol || h.CompanyName || 'Holding'} (${h.Weightage}%)`)
-        .join(', ');
-      toast.error(
-        `Value should not be zero or negative! Weightage error for: ${names}. Har stock ka weightage 0% se bada hona chahiye.`,
-        { duration: 7000 }
-      );
-      return;
-    }
-
-    // 4. Total weightage must be exactly 100%
-    if (!isWeightValid) {
-      toast.error(`Total weightage must be exactly 100%. Current: ${totalWeight.toFixed(2)}%`);
+    // 3. Total weightage must be exactly 100%
+    const currentTotalWeight = Number(activeItems.reduce((sum, item) => sum + (Number(item.Weightage) || 0), 0).toFixed(2));
+    if (Math.abs(currentTotalWeight - 100) >= 0.01) {
+      toast.error(`Total weightage must be exactly 100%. Current: ${currentTotalWeight.toFixed(2)}%`);
       return;
     }
 
@@ -384,7 +442,7 @@ export default function PaRRVAPortfolioSyncModal({
         portfolioType,
         stopPortfolio: stopVal,
         StopPortfolio: stopVal,
-        details: items.map((item) => ({
+        details: activeItems.map((item) => ({
           ISIN: item.ISIN.trim().toUpperCase(),
           Weightage: Number(item.Weightage),
           ExchangeName: item.ExchangeName || 'NSE',
@@ -402,8 +460,8 @@ export default function PaRRVAPortfolioSyncModal({
         portfolioId: portfolio.id || 0,
         portfolioName: portfolio.portfolioName || payload.portfolioName,
         ackNumber: ackNum,
-        holdingsCount: items.length,
-        totalWeight,
+        holdingsCount: activeItems.length,
+        totalWeight: currentTotalWeight,
         status: 'SYNCED',
       });
 

@@ -7,6 +7,8 @@ export interface PortfolioModelItem {
   IfMutualFund?: 'NO' | 'YES';
   Symbol?: string;
   CompanyName?: string;
+  recommendationStock?: number;
+  isHold?: boolean;
 }
 
 export interface SyncPortfolioPayload {
@@ -121,17 +123,29 @@ class PaRRVAServiceApi extends APIClient {
    */
   async syncPortfolio(payload: SyncPortfolioPayload): Promise<APIResponse<Record<string, unknown>>> {
     try {
-      // Defensive pre-validation: never hit API if ISIN is empty or weightage is <= 0
-      for (const item of payload.details) {
+      // Filter out holdings with 0 or negative weight, or marked as HOLD (recommendationStock === 2 or isHold)
+      const validDetails = (payload.details || []).filter((item) => {
+        const weight = Number(item.Weightage);
+        if (isNaN(weight) || weight <= 0) return false;
+        if (Number(item.recommendationStock) === 2 || item.isHold) return false;
+        return true;
+      });
+
+      if (validDetails.length === 0) {
+        throw new Error('No valid securities to sync. Holdings must have weightage > 0 and cannot be Hold securities.');
+      }
+
+      // Defensive pre-validation: never hit API if ISIN is empty
+      for (const item of validDetails) {
         const isin = (item.ISIN || '').trim();
         const label = (item.Symbol || item.CompanyName || 'holding').trim();
         if (!isin) {
           throw new Error(`ISIN should not be empty for "${label}". API call aborted.`);
         }
-        if (Number(item.Weightage) <= 0 || isNaN(Number(item.Weightage))) {
-          throw new Error(`Value should not be zero or negative! Weightage is ${item.Weightage}% for "${label}". API call aborted.`);
-        }
       }
+
+      // Total weight of valid details to normalize weights to 1.0 (100%)
+      const totalWeight = validDetails.reduce((sum, item) => sum + Number(item.Weightage), 0);
 
       const stopVal = (payload.StopPortfolio || payload.stopPortfolio || 'NO').toUpperCase() === 'YES' ? 'YES' : 'NO';
       const formattedPayload = {
@@ -142,14 +156,17 @@ class PaRRVAServiceApi extends APIClient {
         StopPortfolio: stopVal,
         isLive: true,
         environment: 'production',
-        details: payload.details.map(item => ({
-          ISIN: item.ISIN ? item.ISIN.trim().toUpperCase() : '',
-          Weightage: Number((Number(item.Weightage) / 100).toFixed(6)),
-          ExchangeName: item.ExchangeName || 'NSE',
-          IfMutualFund: item.IfMutualFund || 'NO',
-          Symbol: item.Symbol || '',
-          CompanyName: item.CompanyName || '',
-        })),
+        details: validDetails.map((item) => {
+          const ratio = totalWeight > 0 ? (Number(item.Weightage) / totalWeight) : (Number(item.Weightage) / 100);
+          return {
+            ISIN: item.ISIN ? item.ISIN.trim().toUpperCase() : '',
+            Weightage: Number(ratio.toFixed(6)),
+            ExchangeName: item.ExchangeName || 'NSE',
+            IfMutualFund: item.IfMutualFund || 'NO',
+            Symbol: item.Symbol || '',
+            CompanyName: item.CompanyName || '',
+          };
+        }),
       };
 
       return await this.post<APIResponse<Record<string, unknown>>>(`${this.baseEndpoint}/sync/portfolio`, formattedPayload);

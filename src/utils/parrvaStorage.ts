@@ -10,6 +10,19 @@ export interface PaRRVASyncRecord {
 
 const STORAGE_KEY = 'parrva_portfolio_compliance_records';
 
+/**
+ * Check if a recommendation indicates a HOLD stock.
+ * In the system:
+ * 1 = Buy, 2 = Hold, 3 = Sell
+ */
+export function isHoldStock(recStock?: unknown): boolean {
+  if (recStock === undefined || recStock === null) return false;
+  const num = Number(recStock);
+  if (!isNaN(num) && num === 2) return true;
+  const str = String(recStock).trim().toLowerCase();
+  return str === 'hold' || str === '2';
+}
+
 export function getComplianceSyncRecords(): Record<string, PaRRVASyncRecord> {
   if (typeof window === 'undefined') return {};
   try {
