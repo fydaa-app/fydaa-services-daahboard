@@ -1,4 +1,4 @@
-export interface PaRRVASyncRecord {
+﻿export interface PaRRVASyncRecord {
   portfolioId: number | string;
   portfolioName: string;
   syncedAt: string;
@@ -46,9 +46,11 @@ export function saveComplianceSyncRecord(record: Omit<PaRRVASyncRecord, 'syncedA
       status: record.status || 'SYNCED',
     };
     records[key] = newRecord;
-    // Also save under name key for cross-matching
+
+    // Also save under name keys for cross-matching
     if (record.portfolioName) {
       records[record.portfolioName] = newRecord;
+      records[record.portfolioName.trim().toLowerCase()] = newRecord;
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
   } catch (err) {
@@ -61,8 +63,16 @@ export function getPortfolioComplianceStatus(portfolioId: number | string, portf
   if (portfolioId && records[String(portfolioId)]) {
     return records[String(portfolioId)];
   }
-  if (portfolioName && records[portfolioName]) {
-    return records[portfolioName];
+  if (portfolioName) {
+    if (records[portfolioName]) return records[portfolioName];
+    const clean = portfolioName.trim().toLowerCase();
+    if (records[clean]) return records[clean];
+    for (const k of Object.keys(records)) {
+      const kClean = k.trim().toLowerCase();
+      if (kClean === clean || kClean.includes(clean) || clean.includes(kClean)) {
+        return records[k];
+      }
+    }
   }
   return null;
 }

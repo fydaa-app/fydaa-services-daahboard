@@ -116,7 +116,8 @@ export default function PaRRVACompliancePage() {
   // Load sync records from localStorage on client
   useEffect(() => {
     setSyncRecords(getComplianceSyncRecords());
-  }, []);
+    handleRefreshAuditLogs(true);
+  }, [activeTab]);
 
   // Helper to get compliance record using live syncRecords state
   const getComplianceForPortfolio = (id: number | string, name?: string) => {
@@ -839,17 +840,74 @@ export default function PaRRVACompliancePage() {
     toast.success("Certificate opened! Use Print / Save as PDF to download.");
   };
 
-  // Audit Logs Refresh
-  const handleRefreshAuditLogs = async () => {
+  // Audit Logs Refresh & Database Synchronization
+  const handleRefreshAuditLogs = async (silent = false) => {
     try {
       setFetchingAuditLogs(true);
-      const res = await parrvaServiceApi.getAuditLogs().catch(() => null);
-      if (res?.data && Array.isArray(res.data)) {
-        setAuditLogs(res.data as unknown as AuditLogItem[]);
+      const res: any = await parrvaServiceApi.getAuditLogs().catch(() => null);
+      const rawList: any[] = Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.data?.logs)
+        ? res.data.logs
+        : Array.isArray(res?.logs)
+        ? res.logs
+        : Array.isArray(res)
+        ? res
+        : [];
+
+      if (rawList.length > 0) {
+        const mappedLogs: AuditLogItem[] = rawList.map((log: any) => {
+          const rawPayload = log.requestPayload;
+          const firstItem = Array.isArray(rawPayload) ? rawPayload[0] : (rawPayload || {});
+          const holdings = Array.isArray(firstItem?.details)
+            ? firstItem.details
+            : Array.isArray(log.details)
+            ? log.details
+            : [];
+
+          return {
+            id: String(log.id || log.logRefId || "LOG-" + Date.now()),
+            action: log.action || log.type || "PORTFOLIO_SYNC",
+            portfolioName: log.portfolioName || firstItem?.PortfolioName || firstItem?.portfolioName || "Savestment Equity Portfolio",
+            exchange: log.exchange || firstItem?.ExchangeName || "NSE",
+            status: String(log.status || "SUCCESS").toUpperCase(),
+            timestamp: log.timestamp || log.createdAt || new Date().toISOString(),
+            ackNumber: log.ackNumber || log.logRefId || "NSE-PDC-" + log.id,
+            holdingsCount: log.holdingsCount || holdings.length || 0,
+            payload: log,
+          };
+        });
+
+        setAuditLogs(mappedLogs);
+
+        // Cross-sync status table with database records
+        mappedLogs.forEach((log) => {
+          if (log.status === "SUCCESS") {
+            saveComplianceSyncRecord({
+              portfolioId: log.portfolioName,
+              portfolioName: log.portfolioName,
+              ackNumber: log.ackNumber,
+              holdingsCount: log.holdingsCount,
+              totalWeight: 100,
+              status: "SYNCED",
+              syncedAt: log.timestamp,
+            });
+          }
+        });
+        setSyncRecords(getComplianceSyncRecords());
+        if (!silent) {
+          toast.success("Audit logs refreshed from database");
+        }
+      } else {
+        if (!silent) {
+          toast.info("No audit logs found in database");
+        }
       }
-      toast.success("Audit logs refreshed from NSE PDC gateway");
-    } catch {
-      toast.error("Failed to fetch fresh audit logs");
+    } catch (err) {
+      console.error("Error refreshing audit logs:", err);
+      if (!silent) {
+        toast.error("Failed to fetch fresh audit logs");
+      }
     } finally {
       setFetchingAuditLogs(false);
     }

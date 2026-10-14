@@ -150,8 +150,11 @@ class PaRRVAServiceApi extends APIClient {
       const stopVal = (payload.StopPortfolio || payload.stopPortfolio || 'NO').toUpperCase() === 'YES' ? 'YES' : 'NO';
       const formattedPayload = {
         productName: payload.productName || 'savestment',
+        ProductName: payload.productName || 'savestment',
         portfolioName: payload.portfolioName,
+        PortfolioName: payload.portfolioName,
         portfolioType: payload.portfolioType || 'Equity',
+        PortfolioType: payload.portfolioType || 'Equity',
         stopPortfolio: stopVal,
         StopPortfolio: stopVal,
         isLive: true,
