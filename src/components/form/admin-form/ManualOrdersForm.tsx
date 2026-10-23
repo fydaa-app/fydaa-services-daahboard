@@ -245,8 +245,8 @@ export default function ManualOrdersForm() {
   const fetchStocks = async (portfolioType?: string) => {
     try {
       const authToken = Cookies.get("authToken") || "";
-      const stockType = portfolioType === "US-STOCK" ? "USSTOCK" : "STOCK";
-      const url = `${process.env.NEXT_PUBLIC_STOCK_API_URL}stock/getDropDownStockList?mainStockType=${stockType}`;
+      const geography = portfolioType === "US-STOCK" ? "USA" : "India";
+      const url = `${process.env.NEXT_PUBLIC_STOCK_API_URL}stock/getDropDownStockList?geography=${geography}`;
       const response = await fetch(url, {
         headers: {
           Authorization: `Bearer ${authToken}`,
