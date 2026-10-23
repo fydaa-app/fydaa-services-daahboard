@@ -30,6 +30,29 @@ interface StockItem {
   recommendationStock?: number;
 }
 
+interface AuditLogPayload {
+  PortfolioName?: string;
+  portfolioName?: string;
+  ExchangeName?: string;
+  details?: unknown[];
+}
+
+interface AuditLogRaw {
+  id?: string | number;
+  logRefId?: string;
+  action?: string;
+  type?: string;
+  portfolioName?: string;
+  exchange?: string;
+  status?: string;
+  timestamp?: string;
+  createdAt?: string;
+  ackNumber?: string;
+  holdingsCount?: number;
+  details?: unknown[];
+  requestPayload?: AuditLogPayload | AuditLogPayload[];
+}
+
 interface AuditLogItem {
   id: string;
   action: string;
@@ -39,6 +62,29 @@ interface AuditLogItem {
   timestamp: string;
   ackNumber: string;
   holdingsCount: number;
+  payload?: AuditLogRaw;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function extractAuditLogs(value: unknown): AuditLogRaw[] {
+  if (Array.isArray(value)) {
+    return value.filter(isRecord) as AuditLogRaw[];
+  }
+  if (!isRecord(value)) return [];
+
+  if (Array.isArray(value.data)) {
+    return value.data.filter(isRecord) as AuditLogRaw[];
+  }
+  if (isRecord(value.data) && Array.isArray(value.data.logs)) {
+    return value.data.logs.filter(isRecord) as AuditLogRaw[];
+  }
+  if (Array.isArray(value.logs)) {
+    return value.logs.filter(isRecord) as AuditLogRaw[];
+  }
+  return [];
 }
 
 interface ReportData {
@@ -844,22 +890,16 @@ export default function PaRRVACompliancePage() {
   const handleRefreshAuditLogs = async (silent = false) => {
     try {
       setFetchingAuditLogs(true);
-      const res: any = await parrvaServiceApi.getAuditLogs().catch(() => null);
-      const rawList: any[] = Array.isArray(res?.data)
-        ? res.data
-        : Array.isArray(res?.data?.logs)
-        ? res.data.logs
-        : Array.isArray(res?.logs)
-        ? res.logs
-        : Array.isArray(res)
-        ? res
-        : [];
+      const res = await parrvaServiceApi.getAuditLogs().catch(() => null);
+      const rawList = extractAuditLogs(res);
 
       if (rawList.length > 0) {
-        const mappedLogs: AuditLogItem[] = rawList.map((log: any) => {
+        const mappedLogs: AuditLogItem[] = rawList.map((log) => {
           const rawPayload = log.requestPayload;
-          const firstItem = Array.isArray(rawPayload) ? rawPayload[0] : (rawPayload || {});
-          const holdings = Array.isArray(firstItem?.details)
+          const firstItem: AuditLogPayload = Array.isArray(rawPayload)
+            ? (rawPayload[0] ?? {})
+            : (rawPayload ?? {});
+          const holdings = Array.isArray(firstItem.details)
             ? firstItem.details
             : Array.isArray(log.details)
             ? log.details
@@ -900,7 +940,7 @@ export default function PaRRVACompliancePage() {
         }
       } else {
         if (!silent) {
-          toast.info("No audit logs found in database");
+          toast.error("No audit logs found in database");
         }
       }
     } catch (err) {
@@ -2202,7 +2242,7 @@ export default function PaRRVACompliancePage() {
 
               <button
                 type="button"
-                onClick={handleRefreshAuditLogs}
+                onClick={() => handleRefreshAuditLogs()}
                 disabled={fetchingAuditLogs}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
               >
