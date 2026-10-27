@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { toast } from "react-hot-toast";
 import Badge from "../ui/badge/Badge";
 import PerformanceXIRRTable from "../tables/PerformanceXIRRTable";
 import { xirrService, XIRRTableData } from "@/services/xirrService";
@@ -11,6 +12,7 @@ import {
   deactivateUser,
 } from "@/services/userServiceApi";
 import ConfirmationDialog from "../ui/dialog/ConfirmationDialog";
+import SearchableSelect from "../form/SearchableSelect";
 
 // Import tab components
 import FydaaPortfolioTab from "./tabs/FydaaPortfolioTab";
@@ -380,6 +382,13 @@ interface Employee {
   referralCode: string;
 }
 
+interface Partner {
+  id: number;
+  name: string;
+  referralCode: string;
+  euinNumber?: string;
+}
+
 export default function UserTab({
   userDetails,
   portfolioDetails,
@@ -401,9 +410,13 @@ export default function UserTab({
   const [processingDownload, setProcessingDownload] = useState<string | null>(null);
   const [sendingEmail, setSendingEmail] = useState<string | null>(null);
   const [showReferralMapping, setShowReferralMapping] = useState(false);
+  const [referralSource, setReferralSource] = useState<'employee' | 'partner'>('employee');
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [partners, setPartners] = useState<Partner[]>([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(null);
+  const [selectedPartnerId, setSelectedPartnerId] = useState<number | null>(null);
   const [loadingEmployees, setLoadingEmployees] = useState(false);
+  const [loadingPartners, setLoadingPartners] = useState(false);
   const [mappingReferral, setMappingReferral] = useState(false);
   
   // State variables for advisor and RM
@@ -525,15 +538,82 @@ export default function UserTab({
       }
     } catch (error) {
       console.error('Error fetching employees:', error);
-      alert('Failed to fetch employees. Please try again.');
+      toast.error('Failed to fetch employees. Please try again.');
     } finally {
       setLoadingEmployees(false);
     }
   };
 
+  const fetchPartnersWithReferralCodes = async () => {
+    try {
+      setLoadingPartners(true);
+      const authToken = document.cookie
+        .split("; ")
+        .find((row) => row.startsWith("authToken="))
+        ?.split("=")[1] || "";
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_CRM_API_URL}/referrals/partner-list?limit=100`,
+        {
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch partners');
+      }
+
+      const result = await response.json();
+
+      if (result.success && result.data && result.data.partners) {
+        const partnersWithReferralCodes = result.data.partners
+          .filter((partner: Partner) => partner.referralCode)
+          .map((partner: Partner) => ({
+            id: partner.id,
+            name: partner.name,
+            referralCode: partner.referralCode,
+            euinNumber: partner.euinNumber,
+          }));
+
+        setPartners(partnersWithReferralCodes);
+      } else {
+        throw new Error('No partners found');
+      }
+    } catch (error) {
+      console.error('Error fetching partners:', error);
+      toast.error('Failed to fetch partners. Please try again.');
+    } finally {
+      setLoadingPartners(false);
+    }
+  };
+
+  const handleReferralSourceChange = (source: 'employee' | 'partner') => {
+    setReferralSource(source);
+    setSelectedEmployeeId(null);
+    setSelectedPartnerId(null);
+
+    if (source === 'employee' && employees.length === 0) {
+      fetchEmployeesWithReferralCodes();
+    }
+    if (source === 'partner' && partners.length === 0) {
+      fetchPartnersWithReferralCodes();
+    }
+  };
+
   const mapUserReferralCode = async () => {
-    if (!selectedEmployeeId) {
-      alert('Please select an employee first.');
+    const selectedReferralCode =
+      referralSource === 'employee'
+        ? employees.find((emp) => emp.id === selectedEmployeeId)?.referralCode
+        : partners.find((partner) => partner.id === selectedPartnerId)?.referralCode;
+
+    if (!selectedReferralCode) {
+      toast.error(
+        referralSource === 'employee'
+          ? 'Please select an employee first.'
+          : 'Please select a partner first.'
+      );
       return;
     }
 
@@ -544,8 +624,6 @@ export default function UserTab({
         .find((row) => row.startsWith("authToken="))
         ?.split("=")[1] || "";
 
-      const selectedEmployee = employees.find(emp => emp.id === selectedEmployeeId);
-      
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_CRM_API_URL}/referrals/mapuser`,
         {
@@ -556,7 +634,7 @@ export default function UserTab({
           },
           body: JSON.stringify({
             userId: userDetails.id,
-            referralCode: selectedEmployee?.referralCode
+            referralCode: selectedReferralCode
           })
         }
       );
@@ -568,7 +646,7 @@ export default function UserTab({
 
       const result = await response.json();
       if (result.success) {
-        alert('Referral code mapped successfully!');
+        toast.success('Referral code mapped successfully!');
         setShowReferralMapping(false);
         window.location.reload();
       } else {
@@ -576,7 +654,11 @@ export default function UserTab({
       }
     } catch (error) {
       console.error('Error mapping referral code:', error);
-      alert(`Failed to map referral code: ${error}`);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Failed to map referral code'
+      );
     } finally {
       setMappingReferral(false);
     }
@@ -584,6 +666,9 @@ export default function UserTab({
 
   const handleShowReferralMapping = () => {
     setShowReferralMapping(true);
+    setReferralSource('employee');
+    setSelectedEmployeeId(null);
+    setSelectedPartnerId(null);
     if (employees.length === 0) {
       fetchEmployeesWithReferralCodes();
     }
@@ -620,7 +705,7 @@ export default function UserTab({
       }
     } catch (error) {
       console.error('Error fetching advisors:', error);
-      alert('Failed to fetch advisors. Please try again.');
+      toast.error('Failed to fetch advisors. Please try again.');
     } finally {
       setLoadingAdvisors(false);
     }
@@ -657,7 +742,7 @@ export default function UserTab({
       }
     } catch (error) {
       console.error('Error fetching relationship managers:', error);
-      alert('Failed to fetch relationship managers. Please try again.');
+      toast.error('Failed to fetch relationship managers. Please try again.');
     } finally {
       setLoadingRMs(false);
     }
@@ -666,7 +751,7 @@ export default function UserTab({
   // Update advisor
   const updateAdvisor = async () => {
     if (!selectedAdvisorId) {
-      alert('Please select an advisor first.');
+      toast.error('Please select an advisor first.');
       return;
     }
 
@@ -694,7 +779,7 @@ export default function UserTab({
 
       const result = await response.json();
       if (result.success) {
-        alert('Advisor updated successfully!');
+        toast.success('Advisor updated successfully!');
         setShowAdvisorModal(false);
         window.location.reload();
       } else {
@@ -702,7 +787,11 @@ export default function UserTab({
       }
     } catch (error) {
       console.error('Error updating advisor:', error);
-      alert(`Failed to update advisor: ${error}`);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Failed to update advisor'
+      );
     } finally {
       setUpdatingAdvisor(false);
     }
@@ -711,7 +800,7 @@ export default function UserTab({
   // Update relationship manager
   const updateRelationshipManager = async () => {
     if (!selectedRMId) {
-      alert('Please select a relationship manager first.');
+      toast.error('Please select a relationship manager first.');
       return;
     }
 
@@ -739,7 +828,7 @@ export default function UserTab({
 
       const result = await response.json();
       if (result.success) {
-        alert('Relationship manager updated successfully!');
+        toast.success('Relationship manager updated successfully!');
         setShowRMModal(false);
         window.location.reload();
       } else {
@@ -747,7 +836,11 @@ export default function UserTab({
       }
     } catch (error) {
       console.error('Error updating relationship manager:', error);
-      alert(`Failed to update relationship manager: ${error}`);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Failed to update relationship manager'
+      );
     } finally {
       setUpdatingRM(false);
     }
@@ -1498,7 +1591,31 @@ export default function UserTab({
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
               Map Referral Code
             </h3>
-            {loadingEmployees ? (
+            <div className="flex mb-4 rounded-lg overflow-hidden border border-gray-300 dark:border-gray-600">
+              <button
+                type="button"
+                onClick={() => handleReferralSourceChange('employee')}
+                className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${
+                  referralSource === 'employee'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600'
+                }`}
+              >
+                Employee
+              </button>
+              <button
+                type="button"
+                onClick={() => handleReferralSourceChange('partner')}
+                className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${
+                  referralSource === 'partner'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600'
+                }`}
+              >
+                Partner
+              </button>
+            </div>
+            {(referralSource === 'employee' ? loadingEmployees : loadingPartners) ? (
               <div className="flex justify-center items-center py-8">
                 <svg className="w-8 h-8 animate-spin text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -1506,22 +1623,40 @@ export default function UserTab({
               </div>
             ) : (
               <>
-                <select
-                  value={selectedEmployeeId || ''}
-                  onChange={(e) => setSelectedEmployeeId(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg mb-4 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                >
-                  <option value="">Select an employee</option>
-                  {employees.map((emp) => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.name} - {emp.referralCode}
-                    </option>
-                  ))}
-                </select>
+                {referralSource === 'employee' ? (
+                  <SearchableSelect
+                    value={selectedEmployeeId ? String(selectedEmployeeId) : ''}
+                    onChange={(value) =>
+                      setSelectedEmployeeId(value ? Number(value) : null)
+                    }
+                    placeholder="Select an employee"
+                    searchPlaceholder="Search employee by name..."
+                    options={employees.map((emp) => ({
+                      value: String(emp.id),
+                      label: `${emp.name} - ${emp.referralCode}`,
+                    }))}
+                  />
+                ) : (
+                  <SearchableSelect
+                    value={selectedPartnerId ? String(selectedPartnerId) : ''}
+                    onChange={(value) =>
+                      setSelectedPartnerId(value ? Number(value) : null)
+                    }
+                    placeholder="Select a partner"
+                    searchPlaceholder="Search partner by name..."
+                    options={partners.map((partner) => ({
+                      value: String(partner.id),
+                      label: `${partner.name} - ${partner.referralCode}`,
+                    }))}
+                  />
+                )}
                 <div className="flex gap-2">
                   <button
                     onClick={mapUserReferralCode}
-                    disabled={mappingReferral || !selectedEmployeeId}
+                    disabled={
+                      mappingReferral ||
+                      (referralSource === 'employee' ? !selectedEmployeeId : !selectedPartnerId)
+                    }
                     className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
                   >
                     {mappingReferral ? 'Mapping...' : 'Map'}
@@ -1554,18 +1689,18 @@ export default function UserTab({
               </div>
             ) : (
               <>
-                <select
-                  value={selectedAdvisorId || ''}
-                  onChange={(e) => setSelectedAdvisorId(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg mb-4 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                >
-                  <option value="">Select an advisor</option>
-                  {advisors.map((adv) => (
-                    <option key={adv.id} value={adv.id}>
-                      {adv.name} - {adv.email}
-                    </option>
-                  ))}
-                </select>
+                <SearchableSelect
+                  value={selectedAdvisorId ? String(selectedAdvisorId) : ''}
+                  onChange={(value) =>
+                    setSelectedAdvisorId(value ? Number(value) : null)
+                  }
+                  placeholder="Select an advisor"
+                  searchPlaceholder="Search advisor by name..."
+                  options={advisors.map((adv) => ({
+                    value: String(adv.id),
+                    label: `${adv.name} - ${adv.email}`,
+                  }))}
+                />
                 <div className="flex gap-2">
                   <button
                     onClick={updateAdvisor}
@@ -1602,18 +1737,18 @@ export default function UserTab({
               </div>
             ) : (
               <>
-                <select
-                  value={selectedRMId || ''}
-                  onChange={(e) => setSelectedRMId(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg mb-4 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                >
-                  <option value="">Select a relationship manager</option>
-                  {relationshipManagers.map((rm) => (
-                    <option key={rm.id} value={rm.id}>
-                      {rm.name} - {rm.email}
-                    </option>
-                  ))}
-                </select>
+                <SearchableSelect
+                  value={selectedRMId ? String(selectedRMId) : ''}
+                  onChange={(value) =>
+                    setSelectedRMId(value ? Number(value) : null)
+                  }
+                  placeholder="Select a relationship manager"
+                  searchPlaceholder="Search RM by name..."
+                  options={relationshipManagers.map((rm) => ({
+                    value: String(rm.id),
+                    label: `${rm.name} - ${rm.email}`,
+                  }))}
+                />
                 <div className="flex gap-2">
                   <button
                     onClick={updateRelationshipManager}
