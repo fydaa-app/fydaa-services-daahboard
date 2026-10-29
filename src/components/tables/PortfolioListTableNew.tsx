@@ -218,9 +218,16 @@ export default function PortfolioListTableNew({ portfolios, error, getPlanName, 
                     <TableRow key={portfolio.id || index}>
                       <TableCell className="px-5 py-4 sm:px-6 text-start">
                         <div className="flex flex-col gap-1">
-                          <span className="font-semibold text-gray-900 dark:text-white">
-                            {portfolio.portfolioName || 'N/A'}
-                          </span>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-gray-900 dark:text-white">
+                              {portfolio.portfolioName || 'N/A'}
+                            </span>
+                            {portfolio.id !== undefined && portfolio.id !== null && (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
+                                ID: {portfolio.id}
+                              </span>
+                            )}
+                          </div>
                           {(Number(portfolio.planId) === 4 || (Number(portfolio.id) >= 72 && Number(portfolio.id) <= 80)) && (
                             <div className="flex items-center gap-1 mt-0.5">
                               {(() => {

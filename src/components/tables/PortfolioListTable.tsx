@@ -185,7 +185,16 @@ export default function PortfolioListTable({ portfolios, error, getPlanName, get
                   return (
                     <TableRow key={portfolio.id || index}>
                       <TableCell className="px-5 py-4 sm:px-6 text-start">
-                        {portfolio.portfolioName || 'N/A'}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-gray-900 dark:text-white">
+                            {portfolio.portfolioName || 'N/A'}
+                          </span>
+                          {portfolio.id !== undefined && portfolio.id !== null && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
+                              ID: {portfolio.id}
+                            </span>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="px-5 py-4 sm:px-6 text-start">
                         {portfolio.goalName || 'N/A'}

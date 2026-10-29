@@ -1137,16 +1137,30 @@ export default function CreatePortfolioNew({ isOpen, onClose, onRefresh, isPage 
     <form onSubmit={handleFormSubmit} className="space-y-8">
       {/* CARD 1: Basic Information */}
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-6 shadow-theme-xs space-y-6">
-        <div className="border-b border-gray-100 dark:border-gray-800 pb-4 flex items-center gap-3">
-          <div className="p-2.5 bg-brand-50 dark:bg-brand-950/40 rounded-xl text-brand-500">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
+        <div className="border-b border-gray-100 dark:border-gray-800 pb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-brand-50 dark:bg-brand-950/40 rounded-xl text-brand-500">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-gray-900 dark:text-white">Basic Portfolio Information</h3>
+              <p className="text-xs text-gray-400 dark:text-gray-500">Define the core parameters and targets of the new portfolio</p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">Basic Portfolio Information</h3>
-            <p className="text-xs text-gray-400 dark:text-gray-500">Define the core parameters and targets of the new portfolio</p>
-          </div>
+          {isPage && (
+            <button
+              type="button"
+              onClick={() => router.push('/portfolio-new')}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:text-brand-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700 dark:hover:bg-gray-700 shadow-theme-xs transition-colors"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+              Back to List
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1861,9 +1875,12 @@ export default function CreatePortfolioNew({ isOpen, onClose, onRefresh, isPage 
                 onClose?.();
               }
             }}
-            className="px-5 py-2.5 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-300 rounded-xl transition-colors"
+            className="px-5 py-2.5 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-300 rounded-xl transition-colors inline-flex items-center gap-2"
           >
-            Cancel
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            {isPage ? 'Back to List' : 'Cancel'}
           </button>
           <button
             type="submit"
