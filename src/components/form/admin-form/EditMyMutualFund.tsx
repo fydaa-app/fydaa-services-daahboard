@@ -7,13 +7,6 @@ import Select from '@/components/form/Select';
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 
-interface MutualFundModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  mutualFundData?: MutualFundData;
-  onSuccess?: () => void;
-}
-
 interface ReturnEntry {
   period: string;
   returnValue: string;
@@ -32,11 +25,23 @@ interface MutualFundData {
   sector: number;
   riskType: string;
   planType: string;
-  returns: ReturnEntry[] | string;
+  returns: ReturnEntry[];
   geography?: string;
   createdAt?: string;
   updatedAt?: string;
   deletedAt?: string | null;
+}
+
+/** Incoming API/list payload may still have returns as a JSON string. */
+type MutualFundInput = Omit<MutualFundData, "returns"> & {
+  returns?: ReturnEntry[] | string;
+};
+
+interface MutualFundModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  mutualFundData?: MutualFundInput;
+  onSuccess?: () => void;
 }
 
 const RETURN_PERIODS = [
