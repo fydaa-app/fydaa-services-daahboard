@@ -7,13 +7,6 @@ import Select from '@/components/form/Select';
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 
-interface MutualFundModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  mutualFundData?: MutualFundData;
-  onSuccess?: () => void;
-}
-
 interface ReturnEntry {
   period: string;
   returnValue: string;
@@ -39,13 +32,105 @@ interface MutualFundData {
   deletedAt?: string | null;
 }
 
-const DEFAULT_RETURNS: ReturnEntry[] = [
-  { period: "1year", returnValue: "", asOfDate: "" },
-  { period: "3year", returnValue: "", asOfDate: "" },
-  { period: "5year", returnValue: "", asOfDate: "" },
-  { period: "10year", returnValue: "", asOfDate: "" },
-  { period: "MAX", returnValue: "", asOfDate: "" },
-];
+/** Incoming API/list payload may still have returns as a JSON string. */
+type MutualFundInput = Omit<MutualFundData, "returns"> & {
+  returns?: ReturnEntry[] | string;
+};
+
+interface MutualFundModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  mutualFundData?: MutualFundInput;
+  onSuccess?: () => void;
+}
+
+const RETURN_PERIODS = [
+  "1year",
+  "3year",
+  "5year",
+  "7year",
+  "10year",
+  "inception",
+] as const;
+
+const DEFAULT_RETURNS: ReturnEntry[] = RETURN_PERIODS.map((period) => ({
+  period,
+  returnValue: "",
+  asOfDate: "",
+}));
+
+/** Number inputs reject values like "1.79%"; keep a bare numeric string in the form. */
+const stripPercent = (value: string): string =>
+  String(value ?? "")
+    .trim()
+    .replace(/%/g, "");
+
+/** Persist in the API/DB shape expected by MutualFunds.returns (e.g. "1.79%"). */
+const ensurePercent = (value: string): string => {
+  const cleaned = stripPercent(value);
+  if (!cleaned) return "";
+  return cleaned.endsWith("%") ? cleaned : `${cleaned}%`;
+};
+
+const periodLabel = (period: string): string => {
+  switch (period) {
+    case "1year":
+      return "1 Year";
+    case "3year":
+      return "3 Years";
+    case "5year":
+      return "5 Years";
+    case "7year":
+      return "7 Years";
+    case "10year":
+      return "10 Years";
+    case "inception":
+    case "MAX":
+      return "MAX";
+    default:
+      return period;
+  }
+};
+
+const normalizeReturns = (raw: unknown): ReturnEntry[] => {
+  let parsed: ReturnEntry[] = [];
+  try {
+    if (typeof raw === "string") {
+      const json = JSON.parse(raw);
+      parsed = Array.isArray(json) ? json : [];
+    } else if (Array.isArray(raw)) {
+      parsed = raw;
+    }
+  } catch {
+    parsed = [];
+  }
+
+  const byPeriod = new Map(
+    parsed
+      .filter((r) => r && typeof r.period === "string")
+      .map((r) => [
+        r.period,
+        {
+          period: r.period,
+          returnValue: stripPercent(String(r.returnValue ?? "")),
+          asOfDate: String(r.asOfDate ?? "").slice(0, 10),
+        } satisfies ReturnEntry,
+      ]),
+  );
+
+  // Prefer canonical periods; keep legacy MAX if API only has that.
+  const periods = [
+    ...RETURN_PERIODS,
+    ...[...byPeriod.keys()].filter(
+      (p) => !(RETURN_PERIODS as readonly string[]).includes(p),
+    ),
+  ];
+
+  return periods.map(
+    (period) =>
+      byPeriod.get(period) ?? { period, returnValue: "", asOfDate: "" },
+  );
+};
 
 const DEFAULT_MUTUAL_FUND_DATA: MutualFundData = {
   stockName: '',
@@ -125,23 +210,9 @@ export default function MutualFundModal({
 
   useEffect(() => {
     if (initialData) {
-      let parsedReturns: ReturnEntry[] = DEFAULT_RETURNS;
-
-      try {
-        const raw = initialData.returns;
-        if (typeof raw === "string") {
-          const parsed = JSON.parse(raw);
-          parsedReturns = Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_RETURNS;
-        } else if (Array.isArray(raw) && raw.length) {
-          parsedReturns = raw;
-        }
-      } catch {
-        parsedReturns = DEFAULT_RETURNS;
-      }
-
       setMutualFundData({
         ...initialData,
-        returns: parsedReturns,
+        returns: normalizeReturns(initialData.returns),
       });
     } else {
       setMutualFundData(DEFAULT_MUTUAL_FUND_DATA);
@@ -200,13 +271,24 @@ export default function MutualFundModal({
       const url = `${process.env.NEXT_PUBLIC_STOCK_API_URL}${endpoint}`;
       const method = isEditing ? "PATCH" : "POST";
 
+      const payload = {
+        ...mutualFundData,
+        returns: mutualFundData.returns
+          .filter((r) => r.returnValue !== "" || r.asOfDate !== "")
+          .map((r) => ({
+            period: r.period,
+            returnValue: ensurePercent(r.returnValue),
+            asOfDate: r.asOfDate,
+          })),
+      };
+
       const response = await fetch(url, {
         method,
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${document.cookie.split("; ").find(row => row.startsWith("authToken="))?.split("=")[1] || ""}`,
         },
-        body: JSON.stringify(mutualFundData)
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
@@ -463,17 +545,14 @@ export default function MutualFundModal({
                 >
                   {/* Period label */}
                   <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {entry.period === "1year" ? "1 Year" :
-                      entry.period === "3year" ? "3 Years" :
-                        entry.period === "5year" ? "5 Years" :
-                          entry.period === "10year" ? "10 Years" : "MAX"}
+                    {periodLabel(entry.period)}
                   </span>
 
-                  {/* Return value */}
+                  {/* Return value — bare number; % is stripped on load / restored on save */}
                   <Input
                     type="number"
                     step="any"
-                    value={entry.returnValue}
+                    value={stripPercent(entry.returnValue)}
                     onChange={(e) => handleReturnChange(index, "returnValue", e.target.value)}
                     placeholder="e.g. 10.5"
                   />
