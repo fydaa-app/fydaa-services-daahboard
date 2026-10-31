@@ -68,6 +68,11 @@ const navItems: NavItem[] = [
     path: "/account-ledger",
   },
   {
+    icon: <TableIcon />,
+    name: "Email & Message Tracker",
+    path: "/email-message-tracker",
+  },
+  {
     icon: <CheckCircleIcon />,
     name: "Payment Approval",
     path: "/payment-approval",
