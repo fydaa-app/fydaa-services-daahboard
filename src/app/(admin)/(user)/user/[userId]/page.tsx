@@ -165,13 +165,14 @@ interface PortfolioDetail {
 interface MutualFundStock {
   portfolioName: string;
   portfolioId: number | null;
-  sipId: number;
+  sipId?: number | null;
+  lumpsumId?: number | null;
   stockName: string;
   capType: string;
   stockType: string;
   sector: number;
   ticker: string;
-  ltp: string;
+  ltp: string | number;
   balanceQty: number;
   totalQty: number;
   averagePrice: number;
@@ -181,12 +182,22 @@ interface MutualFundStock {
   investedValue: number;
   currentValue: number;
   stockId: number;
+  origin?: "finprim" | "manual";
+  transactable?: boolean;
+  source?: string;
+  folioNumber?: string;
+  arnCode?: string;
+  asOn?: string | null;
+  nav?: number;
+  goalId?: number | null;
+  goalName?: string | null;
 }
 
 interface MutualFundDetail {
   portfolioId: number | null;
   portfolioName: string;
-  sipId: number;
+  sipId?: number | null;
+  lumpsumId?: number | null;
   currentValue: number;
   unrealizedReturn: number;
   realizedReturn: number;
@@ -194,6 +205,7 @@ interface MutualFundDetail {
   mutualFunds: MutualFundStock[];
   goal: Goal[];
   sip: SipDetails[];
+  lumpsum?: unknown[];
 }
 
 interface StockOrder {
