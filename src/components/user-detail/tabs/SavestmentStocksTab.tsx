@@ -4,13 +4,13 @@ import UserMutualFundHoldingsTable from "../../tables/UserMutualFundHoldingsTabl
 interface MutualFundStock {
   portfolioName: string;
   portfolioId: number | null;
-  sipId: number;
+  sipId?: number | null;
   stockName: string;
   capType: string;
   stockType: string;
   sector: number;
   ticker: string;
-  ltp: string;
+  ltp: string | number;
   balanceQty: number;
   totalQty: number;
   averagePrice: number;
@@ -20,12 +20,20 @@ interface MutualFundStock {
   investedValue: number;
   currentValue: number;
   stockId: number;
+  origin?: "finprim" | "manual";
+  transactable?: boolean;
+  source?: string;
+  folioNumber?: string;
+  arnCode?: string;
+  asOn?: string | null;
+  nav?: number;
 }
 
 interface MutualFundDetail {
   portfolioId: number | null;
   portfolioName: string;
-  sipId: number;
+  sipId?: number | null;
+  lumpsumId?: number | null;
   currentValue: number;
   unrealizedReturn: number;
   realizedReturn: number;
