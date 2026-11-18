@@ -26,6 +26,7 @@ export interface UserTableProps {
     isPersonalDetailCompleted: boolean;
     total_investment: number;
     current_balance: number;
+    external_balance?: number;
     createdAt: string;
     referralCode: string;
     callingCode: string;
@@ -97,7 +98,7 @@ export default function UserListTable({ users, error, currentPage = 1, listType 
                     Email
                   </TableCell>
                   <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Current Balance
+                    {listType === "external" ? "External Balance" : "Current Balance"}
                   </TableCell>
                   <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
                     Total Investment
@@ -151,7 +152,11 @@ export default function UserListTable({ users, error, currentPage = 1, listType 
                       {user.email}
                     </TableCell>                    
                     <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                      {formatCurrency(user.current_balance)}
+                      {formatCurrency(
+                        listType === "external"
+                          ? (user.external_balance ?? 0)
+                          : user.current_balance
+                      )}
                     </TableCell>
                     <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
                       {formatCurrency(user.total_investment)}

@@ -389,6 +389,8 @@ export default function UserDetails({ params }: PageProps) {
       returnUrl = `/mappeduserlist?${params.toString()}`;
     } else if (listType === 'Unmapped') {
       returnUrl = `/unmappeduserlist?${params.toString()}`;
+    } else if (listType === 'external') {
+      returnUrl = `/externaluserlist?${params.toString()}`;
     } else {
       returnUrl = `/userlist?${params.toString()}`;
     }
