@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  fydaa-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_AUTH_URL: ${NEXT_PUBLIC_AUTH_URL:-}
+        NEXT_PUBLIC_CRM_API_URL: ${NEXT_PUBLIC_CRM_API_URL:-}
+        NEXT_PUBLIC_STOCK_API_URL: ${NEXT_PUBLIC_STOCK_API_URL:-}
+        NEXT_PUBLIC_PAYMENT_API_URL: ${NEXT_PUBLIC_PAYMENT_API_URL:-}
+        NEXT_PUBLIC_ONBOARDING_API_URL: ${NEXT_PUBLIC_ONBOARDING_API_URL:-}
+        NEXT_PUBLIC_XIRR_AUTH_KEY: ${NEXT_PUBLIC_XIRR_AUTH_KEY:-}
+        NEXT_PUBLIC_PAYMENT_AUTH_KEY: ${NEXT_PUBLIC_PAYMENT_AUTH_KEY:-}
+    image: fydaa-services-dashboard:latest
+    container_name: fydaa-services-dashboard
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOSTNAME=0.0.0.0
+    env_file:
+      - .env

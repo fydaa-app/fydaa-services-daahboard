@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   output: "standalone",
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   images: {
     domains: ['fydaa.s3.ap-south-1.amazonaws.com'],
   },

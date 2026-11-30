@@ -430,7 +430,7 @@ export default function UserTab({
   const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [loadingPartners, setLoadingPartners] = useState(false);
   const [mappingReferral, setMappingReferral] = useState(false);
-  
+
   // State variables for advisor and RM
   const [showAdvisorModal, setShowAdvisorModal] = useState(false);
   const [showRMModal, setShowRMModal] = useState(false);
@@ -469,10 +469,10 @@ export default function UserTab({
   };
 
   // Format currency values
-  const formatCurrency = (value: number) => 
-    new Intl.NumberFormat('en-IN', { 
-      style: 'currency', 
-      currency: 'INR' 
+  const formatCurrency = (value: number) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR'
     }).format(value);
 
   const handleDeactivateClick = async () => {
@@ -534,7 +534,7 @@ export default function UserTab({
       }
 
       const result = await response.json();
-      
+
       if (result.success && result.data && result.data.employees) {
         const employeesWithReferralCodes = result.data.employees
           .filter((emp: Employee) => emp.referralCode)
@@ -543,7 +543,7 @@ export default function UserTab({
             name: emp.name,
             referralCode: emp.referralCode
           }));
-        
+
         setEmployees(employeesWithReferralCodes);
       } else {
         throw new Error('No employees found');
@@ -709,7 +709,7 @@ export default function UserTab({
       }
 
       const result = await response.json();
-      
+
       if (result.data) {
         setAdvisors(result.data.rows);
       } else {
@@ -746,7 +746,7 @@ export default function UserTab({
       }
 
       const result = await response.json();
-      
+
       if (result.data) {
         setRelationshipManagers(result.data.rows);
       } else {
@@ -875,7 +875,7 @@ export default function UserTab({
   const downloadRiskProfile = async () => {
     try {
       setDownloading('riskProfile');
-      
+
       const authToken = document.cookie
         .split("; ")
         .find((row) => row.startsWith("authToken="))
@@ -903,7 +903,7 @@ export default function UserTab({
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
     } catch (error) {
       console.error('Error downloading risk profile:', error);
       alert('Failed to download Risk Profile PDF. Please try again.');
@@ -915,7 +915,7 @@ export default function UserTab({
   const downloadEsignAgreement = async () => {
     try {
       setDownloading('esignAgreement');
-      
+
       const authToken = document.cookie
         .split("; ")
         .find((row) => row.startsWith("authToken="))
@@ -943,7 +943,7 @@ export default function UserTab({
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
     } catch (error) {
       console.error('Error downloading esign agreement:', error);
       alert('Failed to download Esign Agreement PDF. Please try again.');
@@ -955,7 +955,7 @@ export default function UserTab({
   const downloadPortfolioReport = async () => {
     try {
       setDownloading('portfolioReport');
-      
+
       const authToken = document.cookie
         .split("; ")
         .find((row) => row.startsWith("authToken="))
@@ -984,9 +984,9 @@ export default function UserTab({
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
       alert('Portfolio report PDF downloaded successfully!');
-      
+
     } catch (error) {
       console.error('Error downloading portfolio report:', error);
       alert(`Failed to download portfolio report PDF: ${error}`);
@@ -998,7 +998,7 @@ export default function UserTab({
   const sendPortfolioReportEmail = async () => {
     try {
       setSendingEmail('portfolioEmail');
-      
+
       const authToken = document.cookie
         .split("; ")
         .find((row) => row.startsWith("authToken="))
@@ -1012,9 +1012,9 @@ export default function UserTab({
             'Authorization': `Bearer ${authToken}`,
             'Content-Type': 'application/json',
           },
-           body:JSON.stringify({ 
-           userId: userDetails.id 
-        })
+          body: JSON.stringify({
+            userId: userDetails.id
+          })
         }
       );
 
@@ -1054,7 +1054,7 @@ export default function UserTab({
         return method.charAt(0).toUpperCase() + method.slice(1);
     }
   };
-  
+
   const fetchPaymentDetails = async () => {
     try {
       setLoadingPayments(true);
@@ -1077,10 +1077,10 @@ export default function UserTab({
       }
 
       const result = await response.json();
-      
+
       if (result.success && result.data) {
         const combinedPayments: CombinedPayment[] = [];
-        
+
         if (result.data.one_time_payments) {
           result.data.one_time_payments.forEach((payment: OneTimePayment) => {
             combinedPayments.push({
@@ -1167,9 +1167,9 @@ export default function UserTab({
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
       alert('Invoice PDF downloaded successfully!');
-      
+
     } catch (error) {
       console.error('Error downloading invoice PDF:', error);
       alert(`Failed to download invoice PDF: ${error}`);
@@ -1252,9 +1252,9 @@ export default function UserTab({
   };
 
   useEffect(() => {
-    if (activeTab === 'Portfolio' && 
-        userDetails?.id && 
-        userDetails.fromApp?.toLowerCase() === 'savestment') {
+    if (activeTab === 'Portfolio' &&
+      userDetails?.id &&
+      userDetails.fromApp?.toLowerCase() === 'savestment') {
       fetchXIRRData();
     } else {
       setXirrData(null);
@@ -1350,9 +1350,8 @@ export default function UserTab({
                 </div>
                 <span
                   title={isActiveSub ? "Active Subscription" : "Inactive Subscription"}
-                  className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-white dark:border-gray-900 ${
-                    isActiveSub ? "bg-emerald-500" : "bg-gray-400"
-                  }`}
+                  className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-white dark:border-gray-900 ${isActiveSub ? "bg-emerald-500" : "bg-gray-400"
+                    }`}
                 />
               </div>
 
@@ -1362,21 +1361,19 @@ export default function UserTab({
                     {fullName}
                   </h2>
                   <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                      isPanVerified
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${isPanVerified
                         ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
                         : "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
-                    }`}
+                      }`}
                   >
                     <span className={`w-1.5 h-1.5 rounded-full ${isPanVerified ? "bg-emerald-500" : "bg-amber-500"}`} />
                     PAN: {userDetails.panStatus || "Pending"}
                   </span>
                   <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                      isActiveSub
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${isActiveSub
                         ? "bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700"
                         : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400 border border-gray-200 dark:border-gray-700"
-                    }`}
+                      }`}
                   >
                     {isActiveSub ? "Subscribed" : "Free / Inactive"}
                   </span>
@@ -1480,11 +1477,10 @@ export default function UserTab({
               Current Balance
             </span>
             <span
-              className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                isNegativeBalance
+              className={`w-8 h-8 rounded-xl flex items-center justify-center ${isNegativeBalance
                   ? "bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400"
                   : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
-              }`}
+                }`}
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
@@ -1492,9 +1488,8 @@ export default function UserTab({
             </span>
           </div>
           <p
-            className={`text-2xl font-bold ${
-              isNegativeBalance ? "text-red-600 dark:text-red-400" : "text-gray-900 dark:text-white"
-            }`}
+            className={`text-2xl font-bold ${isNegativeBalance ? "text-red-600 dark:text-red-400" : "text-gray-900 dark:text-white"
+              }`}
           >
             {formatCurrency(userDetails.current_balance || 0)}
           </p>
@@ -1544,8 +1539,8 @@ export default function UserTab({
             {userDetails.userGoal?.sipAmount
               ? `SIP: ${formatCurrency(userDetails.userGoal.sipAmount)}/mo`
               : userDetails.subscription_date
-              ? `Since ${new Date(userDetails.subscription_date).toLocaleDateString()}`
-              : "No active SIP goal"}
+                ? `Since ${new Date(userDetails.subscription_date).toLocaleDateString()}`
+                : "No active SIP goal"}
           </p>
         </div>
       </div>
@@ -1741,11 +1736,10 @@ export default function UserTab({
                   <button
                     key={tab}
                     onClick={() => handleTabChange(tab)}
-                    className={`px-3.5 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
-                      isActive
+                    className={`px-3.5 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${isActive
                         ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900 shadow-xs"
                         : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-200"
-                    }`}
+                      }`}
                   >
                     {displayLabel}
                   </button>
@@ -1755,173 +1749,173 @@ export default function UserTab({
 
             {/* Tabs Content */}
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.02]">
-            
-            {/* Portfolio Tab */}
-            {activeTab === 'Portfolio' && (
-              <>
-                {isFydaaUser ? (
-                  <FydaaPortfolioTab
-                    portfolioDetails={portfolioDetails.map(portfolio => ({
-                      ...portfolio,
-                      sipAmount: userDetails.userGoal?.sipAmount,
-                      goalAmount: userDetails.userGoal?.goalAmount,
-                      sipTenure: userDetails.userGoal?.timePeriod,
-                      sipStatus: userDetails.main_subscription_status === 1 ? 'Active' : 'Inactive',
-                    }))}
-                    formatCurrency={formatCurrency}
-                    downloading={downloading}
-                    sendingEmail={sendingEmail}
-                    downloadPortfolioReport={downloadPortfolioReport}
-                    sendPortfolioReportEmail={sendPortfolioReportEmail}
-                  />
 
-                ) : (
-                  <>
-                    <SavestmentPortfolioTab
-                      mutualFundDetails={mutualFundDetails}
+              {/* Portfolio Tab */}
+              {activeTab === 'Portfolio' && (
+                <>
+                  {isFydaaUser ? (
+                    <FydaaPortfolioTab
+                      portfolioDetails={portfolioDetails.map(portfolio => ({
+                        ...portfolio,
+                        sipAmount: userDetails.userGoal?.sipAmount,
+                        goalAmount: userDetails.userGoal?.goalAmount,
+                        sipTenure: userDetails.userGoal?.timePeriod,
+                        sipStatus: userDetails.main_subscription_status === 1 ? 'Active' : 'Inactive',
+                      }))}
                       formatCurrency={formatCurrency}
                       downloading={downloading}
                       sendingEmail={sendingEmail}
                       downloadPortfolioReport={downloadPortfolioReport}
                       sendPortfolioReportEmail={sendPortfolioReportEmail}
                     />
-                  </>
-                )}
-              </>
-            )}
 
-            {/* Transaction Tab */}
-            {activeTab === 'Transaction' && (
-              <>
-                {userDetails.fromApp?.toLowerCase() === 'fydaa' && transactionsMF && transactionsMF.length > 0 ? (
-                  <FydaaMutualFundTransactionTab
-                    transactionsMF={transactionsMF}
-                    formatCurrency={formatCurrency}
-                  />
-                ) : transactions && transactions.length > 0 ? (
-                  <TransactionTab
-                    transactions={transactions}
-                    formatCurrency={formatCurrency}
-                  />
-                ) : transactionsMF && transactionsMF.length > 0 ? (
-                  <FydaaMutualFundTransactionTab
-                    transactionsMF={transactionsMF}
-                    formatCurrency={formatCurrency}
-                  />
-                ) : (
-                  <div className="flex justify-center items-center py-12">
-                    <div className="text-center">
-                      <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-                      </svg>
-                      <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No Transactions Found</h3>
-                      <p className="text-gray-500 dark:text-gray-400">You have not made any transactions yet.</p>
+                  ) : (
+                    <>
+                      <SavestmentPortfolioTab
+                        mutualFundDetails={mutualFundDetails}
+                        formatCurrency={formatCurrency}
+                        downloading={downloading}
+                        sendingEmail={sendingEmail}
+                        downloadPortfolioReport={downloadPortfolioReport}
+                        sendPortfolioReportEmail={sendPortfolioReportEmail}
+                      />
+                    </>
+                  )}
+                </>
+              )}
+
+              {/* Transaction Tab */}
+              {activeTab === 'Transaction' && (
+                <>
+                  {userDetails.fromApp?.toLowerCase() === 'fydaa' && transactionsMF && transactionsMF.length > 0 ? (
+                    <FydaaMutualFundTransactionTab
+                      transactionsMF={transactionsMF}
+                      formatCurrency={formatCurrency}
+                    />
+                  ) : transactions && transactions.length > 0 ? (
+                    <TransactionTab
+                      transactions={transactions}
+                      formatCurrency={formatCurrency}
+                    />
+                  ) : transactionsMF && transactionsMF.length > 0 ? (
+                    <FydaaMutualFundTransactionTab
+                      transactionsMF={transactionsMF}
+                      formatCurrency={formatCurrency}
+                    />
+                  ) : (
+                    <div className="flex justify-center items-center py-12">
+                      <div className="text-center">
+                        <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                        </svg>
+                        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No Transactions Found</h3>
+                        <p className="text-gray-500 dark:text-gray-400">You have not made any transactions yet.</p>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </>
-            )}
+                  )}
+                </>
+              )}
 
-            {/* Subscription Tab */}
-            {activeTab === 'Subscription' && (
-              <SubscriptionTab
-                subscriptions={subscriptions}
-                subscriptionDate={userDetails.subscription_date}
-                subscriptionStatus={userDetails.main_subscription_status}
-              />
-            )}
+              {/* Subscription Tab */}
+              {activeTab === 'Subscription' && (
+                <SubscriptionTab
+                  subscriptions={subscriptions}
+                  subscriptionDate={userDetails.subscription_date}
+                  subscriptionStatus={userDetails.main_subscription_status}
+                />
+              )}
 
-            {/* Stock Orders Tab */}
-            {(activeTab === 'Stock' || activeTab === 'Mutual Fund') && (
-              <>
-                {isFydaaUser ? (
-                  <FydaaStocksTab
-                    stockOrders={stockOrders}
-                    formatCurrency={formatCurrency}
-                  />
-                ) : (
-                  <SavestmentStocksTab
-                    mutualFundDetails={mutualFundDetails}
-                    formatCurrency={formatCurrency}
-                  />
-                )}
-              </>
-            )}
+              {/* Stock Orders Tab */}
+              {(activeTab === 'Stock' || activeTab === 'Mutual Fund') && (
+                <>
+                  {isFydaaUser ? (
+                    <FydaaStocksTab
+                      stockOrders={stockOrders}
+                      formatCurrency={formatCurrency}
+                    />
+                  ) : (
+                    <SavestmentStocksTab
+                      mutualFundDetails={mutualFundDetails}
+                      formatCurrency={formatCurrency}
+                    />
+                  )}
+                </>
+              )}
 
-            {/* External Holdings Tab */}
-            {activeTab === 'External Holdings' && (
-              <ExternalHoldingsTab
-                mutualFundDetails={mutualFundDetails}
-                formatCurrency={formatCurrency}
-              />
-            )}
+              {/* External Holdings Tab */}
+              {activeTab === 'External Holdings' && (
+                <ExternalHoldingsTab
+                  mutualFundDetails={mutualFundDetails}
+                  formatCurrency={formatCurrency}
+                />
+              )}
 
-            {/* Payments Tab */}
-            {activeTab === 'Payments' && (
-              <PaymentsTab
-                loadingPayments={loadingPayments}
-                paymentDetails={paymentDetails}
-                formatCurrency={formatCurrency}
-                getPaymentMethodDisplay={getPaymentMethodDisplay}
-                processingDownload={processingDownload}
-                sendingEmail={sendingEmail}
-                downloadInvoicePDF={downloadInvoicePDF}
-                sendInvoiceEmail={sendInvoiceEmail}
-              />
-            )}
+              {/* Payments Tab */}
+              {activeTab === 'Payments' && (
+                <PaymentsTab
+                  loadingPayments={loadingPayments}
+                  paymentDetails={paymentDetails}
+                  formatCurrency={formatCurrency}
+                  getPaymentMethodDisplay={getPaymentMethodDisplay}
+                  processingDownload={processingDownload}
+                  sendingEmail={sendingEmail}
+                  downloadInvoicePDF={downloadInvoicePDF}
+                  sendInvoiceEmail={sendInvoiceEmail}
+                />
+              )}
 
-            {/* Accounts Tab */}
-            {activeTab === 'Account Ledger' && (
-              <AccountsTab
-                userId={userDetails.id}
-                authToken={
-                  document.cookie
-                    .split("; ")
-                    .find((row) => row.startsWith("authToken="))
-                    ?.split("=")[1] || ""
-                }
-              />
-            )}
+              {/* Accounts Tab */}
+              {activeTab === 'Account Ledger' && (
+                <AccountsTab
+                  userId={userDetails.id}
+                  authToken={
+                    document.cookie
+                      .split("; ")
+                      .find((row) => row.startsWith("authToken="))
+                      ?.split("=")[1] || ""
+                  }
+                />
+              )}
 
-            {/* Profile Tab */}
-            {activeTab === 'Profile' && (
-              <ProfileTab
-                userDetails={userDetails}
-                advisor={advisor}
-                relationshipManager={relationshipManager}
-                formatCurrency={formatCurrency}
-                handleShowAdvisorModal={handleShowAdvisorModal}
-                handleShowRMModal={handleShowRMModal}
-              />
-            )}
+              {/* Profile Tab */}
+              {activeTab === 'Profile' && (
+                <ProfileTab
+                  userDetails={userDetails}
+                  advisor={advisor}
+                  relationshipManager={relationshipManager}
+                  formatCurrency={formatCurrency}
+                  handleShowAdvisorModal={handleShowAdvisorModal}
+                  handleShowRMModal={handleShowRMModal}
+                />
+              )}
 
-            {/* Reports Tab */}
-            {activeTab === 'Reports' && (
-              <ReportsTab
-                downloading={downloading}
-                downloadRiskProfile={downloadRiskProfile}
-                downloadEsignAgreement={downloadEsignAgreement}
-              />
-            )}
+              {/* Reports Tab */}
+              {activeTab === 'Reports' && (
+                <ReportsTab
+                  downloading={downloading}
+                  downloadRiskProfile={downloadRiskProfile}
+                  downloadEsignAgreement={downloadEsignAgreement}
+                />
+              )}
 
-            {/*Pending action tab */}
-            {activeTab === "pending Actions" && (
-              <PendingActionTab
-                userId={userDetails.id}
-                planId={4}
-                authToken={
-                  document.cookie
-                    .split("; ")
-                    .find((row) => row.startsWith("authToken="))
-                    ?.split("=")[1] || ""
-                }
-                formatCurrency={formatCurrency}
-              />
-            )}
+              {/*Pending action tab */}
+              {activeTab === "pending Actions" && (
+                <PendingActionTab
+                  userId={userDetails.id}
+                  planId={4}
+                  authToken={
+                    document.cookie
+                      .split("; ")
+                      .find((row) => row.startsWith("authToken="))
+                      ?.split("=")[1] || ""
+                  }
+                  formatCurrency={formatCurrency}
+                />
+              )}
 
+            </div>
           </div>
         </div>
-      </div>
       </div>
 
       {/* Deactivate user confirmation dialog */}
@@ -1964,22 +1958,20 @@ export default function UserTab({
               <button
                 type="button"
                 onClick={() => handleReferralSourceChange('employee')}
-                className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${
-                  referralSource === 'employee'
+                className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${referralSource === 'employee'
                     ? 'bg-blue-600 text-white'
                     : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600'
-                }`}
+                  }`}
               >
                 Employee
               </button>
               <button
                 type="button"
                 onClick={() => handleReferralSourceChange('partner')}
-                className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${
-                  referralSource === 'partner'
+                className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${referralSource === 'partner'
                     ? 'bg-blue-600 text-white'
                     : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600'
-                }`}
+                  }`}
               >
                 Partner
               </button>
@@ -2139,22 +2131,22 @@ export default function UserTab({
         </div>
       )}
       {/* XIRR Performance Table - Only visible for Savestment users with valid data */}
-      {activeTab === 'Portfolio' && 
-      userDetails.fromApp?.toLowerCase() === 'savestment' && 
-      xirrData && 
-      xirrService.hasValidData(xirrData) && (
-        <div className="w-full p-5 border border-gray-200 rounded-2xl bg-white dark:bg-gray-900 dark:border-gray-800 lg:p-6 shadow-xs">
-          <div className="border-b border-gray-100 dark:border-white/[0.05] pb-4 mb-6">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-200">Performance Metrics (XIRR)</h3>
+      {activeTab === 'Portfolio' &&
+        userDetails.fromApp?.toLowerCase() === 'savestment' &&
+        xirrData &&
+        xirrService.hasValidData(xirrData) && (
+          <div className="w-full p-5 border border-gray-200 rounded-2xl bg-white dark:bg-gray-900 dark:border-gray-800 lg:p-6 shadow-xs">
+            <div className="border-b border-gray-100 dark:border-white/[0.05] pb-4 mb-6">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-200">Performance Metrics (XIRR)</h3>
+            </div>
+            <PerformanceXIRRTable
+              portfolioXIRR={xirrData.portfolioXIRR}
+              benchmarkXIRR={xirrData.benchmarkXIRR}
+              loading={loadingXIRR}
+              error={xirrError}
+            />
           </div>
-          <PerformanceXIRRTable 
-            portfolioXIRR={xirrData.portfolioXIRR}
-            benchmarkXIRR={xirrData.benchmarkXIRR}
-            loading={loadingXIRR}
-            error={xirrError}
-          />
-        </div>
-      )}
+        )}
     </div>
   );
 }
