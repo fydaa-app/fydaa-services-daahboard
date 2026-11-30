@@ -83,6 +83,7 @@ const navSections: NavSection[] = [
           { name: "Savestment Users", path: "/savestmentuserlist" },
           { name: "Mapped Users", path: "/mappeduserlist" },
           { name: "Unmapped Users", path: "/unmappeduserlist" },
+          { name: "External Users", path: "/externaluserlist" },
           { name: "Old Users", path: "/olduserlist" },
           { name: "Filter Users", path: "/filteruserlist" },
         ],
@@ -248,6 +249,16 @@ const navSections: NavSection[] = [
   {
     title: "Operations & Config",
     items: [
+      {
+        name: "Email & Message Tracker",
+        path: "/email-message-tracker",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+            <polyline points="22,6 12,13 2,6" />
+          </svg>
+        ),
+      },
       {
         name: "Packages",
         path: "/packages",

@@ -1,6 +1,6 @@
 // FILE: components/user-detail/UserTab.tsx
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import Badge from "../ui/badge/Badge";
@@ -26,6 +26,7 @@ import ReportsTab from "./tabs/ReportsTab";
 import PaymentsTab from "./tabs/PaymentsTab";
 import PendingActionTab from "./tabs/PendingActionTab";
 import AccountsTab from "./tabs/AccountsTab";
+import ExternalHoldingsTab from "./tabs/ExternalHoldingsTab";
 
 // Interfaces
 
@@ -200,13 +201,14 @@ interface StockOrder {
 interface MutualFundStock {
   portfolioName: string;
   portfolioId: number | null;
-  sipId: number;
+  sipId?: number | null;
+  lumpsumId?: number | null;
   stockName: string;
   capType: string;
   stockType: string;
   sector: number;
   ticker: string;
-  ltp: string;
+  ltp: string | number;
   balanceQty: number;
   totalQty: number;
   averagePrice: number;
@@ -216,12 +218,22 @@ interface MutualFundStock {
   investedValue: number;
   currentValue: number;
   stockId: number;
+  origin?: "finprim" | "manual";
+  transactable?: boolean;
+  source?: string;
+  folioNumber?: string;
+  arnCode?: string;
+  asOn?: string | null;
+  nav?: number;
+  goalId?: number | null;
+  goalName?: string | null;
 }
 
 interface MutualFundDetail {
   portfolioId: number | null;
   portfolioName: string;
-  sipId: number;
+  sipId?: number | null;
+  lumpsumId?: number | null;
   currentValue: number;
   unrealizedReturn: number;
   realizedReturn: number;
@@ -229,6 +241,7 @@ interface MutualFundDetail {
   mutualFunds: MutualFundStock[];
   goal: Goal[];
   sip: SipDetails[];
+  lumpsum?: unknown[];
 }
 
 interface ReferralDetails {
@@ -1295,6 +1308,32 @@ export default function UserTab({
   const panStatusLower = (userDetails.panStatus || "").toLowerCase();
   const isPanVerified = panStatusLower.includes("verif") || panStatusLower.includes("complet") || panStatusLower === "approved";
 
+  const hasExternalHoldings = useMemo(() => {
+    if (!mutualFundDetails?.length) return false;
+    return mutualFundDetails.some((mf) =>
+      mf.mutualFunds?.some((fund) => fund.origin === "manual")
+    );
+  }, [mutualFundDetails]);
+
+  const tabs = useMemo(() => {
+    const baseTabs = [
+      "Portfolio",
+      "Transaction",
+      "Subscription",
+      isFydaaUser ? "Stock" : "Mutual Fund",
+      "Payments",
+      ...(userDetails.fromApp?.toLowerCase() === "savestment" ? ["Account Ledger"] : []),
+      "Profile",
+      "Reports",
+      ...(isFydaaUser ? ["pending Actions"] : []),
+    ];
+    if (hasExternalHoldings) {
+      const stockIndex = baseTabs.indexOf(isFydaaUser ? "Stock" : "Mutual Fund");
+      baseTabs.splice(stockIndex + 1, 0, "External Holdings");
+    }
+    return baseTabs;
+  }, [isFydaaUser, userDetails.fromApp, hasExternalHoldings]);
+
   return (
     <div className="space-y-6">
       {/* Top Profile Hero Card */}
@@ -1807,6 +1846,14 @@ export default function UserTab({
                   />
                 )}
               </>
+            )}
+
+            {/* External Holdings Tab */}
+            {activeTab === 'External Holdings' && (
+              <ExternalHoldingsTab
+                mutualFundDetails={mutualFundDetails}
+                formatCurrency={formatCurrency}
+              />
             )}
 
             {/* Payments Tab */}

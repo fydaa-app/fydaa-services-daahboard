@@ -19,6 +19,7 @@ export interface UserItem {
   isPersonalDetailCompleted?: boolean;
   total_investment: number;
   current_balance: number;
+  external_balance?: number;
   createdAt: string;
   referralCode?: string;
   callingCode?: string;
@@ -124,7 +125,9 @@ export default function UserListTable({
                 <th className="py-3.5 px-4 font-bold">User & Contact</th>
                 <th className="py-3.5 px-4 font-bold">App & Advisory</th>
                 <th className="py-3.5 px-4 font-bold">KYC Step Matrix</th>
-                <th className="py-3.5 px-4 font-bold">AUM & Ledger Balance</th>
+                <th className="py-3.5 px-4 font-bold">
+                  {listType === "external" ? "AUM & External Balance" : "AUM & Ledger Balance"}
+                </th>
                 <th className="py-3.5 px-4 font-bold">Onboarded</th>
                 <th className="py-3.5 px-4 font-bold text-right">Quick Management</th>
               </tr>
@@ -250,7 +253,11 @@ export default function UserListTable({
                       <span className="font-black text-gray-900 dark:text-white text-xs block">
                         {formatCurrency(user.total_investment)}
                       </span>
-                      {isNegative ? (
+                      {listType === "external" ? (
+                        <span className="text-[10px] text-gray-500 dark:text-gray-400 block mt-0.5">
+                          External: {formatCurrency(user.external_balance ?? 0)}
+                        </span>
+                      ) : isNegative ? (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 px-1.5 py-0.5 rounded mt-1">
                           Ledger: {formatCurrency(user.current_balance)} ⚠️
                         </span>
