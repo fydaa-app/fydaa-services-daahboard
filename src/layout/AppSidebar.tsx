@@ -404,11 +404,10 @@ const AppSidebar: React.FC = () => {
         const active = isItemActive || hasActiveSub;
         const isSubOpen = openSubMenu === nav.name || Boolean(menuSearch.trim());
 
-        const iconBoxClass = `flex items-center justify-center w-8 h-8 rounded-lg shrink-0 transition-all duration-200 ${
-          active
+        const iconBoxClass = `flex items-center justify-center w-8 h-8 rounded-lg shrink-0 transition-all duration-200 ${active
             ? "bg-white/20 text-white dark:bg-gray-900/15 dark:text-gray-900"
             : "bg-slate-100/90 dark:bg-gray-800/90 text-slate-500 dark:text-gray-400 group-hover:bg-gray-200/80 dark:group-hover:bg-gray-800 group-hover:text-gray-900 dark:group-hover:text-white"
-        }`;
+          }`;
 
         return (
           <li key={nav.name} className="relative">
@@ -417,13 +416,11 @@ const AppSidebar: React.FC = () => {
                 <button
                   onClick={() => toggleSubMenu(nav.name)}
                   title={!showText ? nav.name : undefined}
-                  className={`w-full flex items-center rounded-xl transition-all duration-200 group relative ${
-                    showText ? "gap-3 px-2.5 py-2" : "justify-center p-1.5"
-                  } ${
-                    hasActiveSub
+                  className={`w-full flex items-center rounded-xl transition-all duration-200 group relative ${showText ? "gap-3 px-2.5 py-2" : "justify-center p-1.5"
+                    } ${hasActiveSub
                       ? "bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-md shadow-gray-900/15"
                       : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-gray-800/60"
-                  }`}
+                    }`}
                 >
                   {hasActiveSub && showText && (
                     <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-white/90 dark:bg-gray-900" />
@@ -435,9 +432,8 @@ const AppSidebar: React.FC = () => {
                         {nav.name}
                       </span>
                       <svg
-                        className={`w-4 h-4 shrink-0 opacity-70 transition-transform duration-200 ${
-                          isSubOpen ? "rotate-180" : ""
-                        }`}
+                        className={`w-4 h-4 shrink-0 opacity-70 transition-transform duration-200 ${isSubOpen ? "rotate-180" : ""
+                          }`}
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -455,16 +451,14 @@ const AppSidebar: React.FC = () => {
                         <Link
                           key={subItem.path}
                           href={subItem.path}
-                          className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] transition-all duration-150 ${
-                            subActive
+                          className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] transition-all duration-150 ${subActive
                               ? "bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white font-semibold"
                               : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-gray-800/60"
-                          }`}
+                            }`}
                         >
                           <span
-                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                              subActive ? "bg-gray-900 dark:bg-white" : "bg-current opacity-35"
-                            }`}
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${subActive ? "bg-gray-900 dark:bg-white" : "bg-current opacity-35"
+                              }`}
                           />
                           <span className="truncate">{subItem.name}</span>
                           {subItem.new && (
@@ -488,13 +482,11 @@ const AppSidebar: React.FC = () => {
                 <Link
                   href={nav.path}
                   title={nav.name}
-                  className={`flex items-center rounded-xl transition-all duration-200 group relative ${
-                    showText ? "gap-3 px-2.5 py-2" : "justify-center p-1.5"
-                  } ${
-                    isItemActive
+                  className={`flex items-center rounded-xl transition-all duration-200 group relative ${showText ? "gap-3 px-2.5 py-2" : "justify-center p-1.5"
+                    } ${isItemActive
                       ? "bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-md shadow-gray-900/15"
                       : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-gray-800/60"
-                  }`}
+                    }`}
                 >
                   {isItemActive && showText && (
                     <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-white/90 dark:bg-gray-900" />
@@ -517,10 +509,9 @@ const AppSidebar: React.FC = () => {
   return (
     <aside
       className={`fixed mt-16 flex flex-col lg:mt-0 top-0 left-0 bg-white dark:bg-gray-900 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-r border-slate-200/90 dark:border-gray-800 shadow-xs
-        ${
-          isExpanded || isMobileOpen
-            ? "w-[290px]"
-            : isHovered
+        ${isExpanded || isMobileOpen
+          ? "w-[290px]"
+          : isHovered
             ? "w-[290px]"
             : "w-[90px]"
         }
@@ -531,9 +522,8 @@ const AppSidebar: React.FC = () => {
     >
       {/* Logo Header */}
       <div
-        className={`h-[74px] shrink-0 flex items-center border-b border-slate-100 dark:border-gray-800 ${
-          showText ? "px-5 justify-between" : "px-3 justify-center"
-        }`}
+        className={`h-[74px] shrink-0 flex items-center border-b border-slate-100 dark:border-gray-800 ${showText ? "px-5 justify-between" : "px-3 justify-center"
+          }`}
       >
         <Link href="/" className="flex items-center gap-2.5">
           <Image
@@ -616,9 +606,8 @@ const AppSidebar: React.FC = () => {
         <button
           onClick={handleSignOut}
           title={!showText ? "Sign Out" : undefined}
-          className={`w-full flex items-center rounded-xl text-slate-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all duration-200 group ${
-            showText ? "gap-3 px-2.5 py-2" : "justify-center p-1.5"
-          }`}
+          className={`w-full flex items-center rounded-xl text-slate-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all duration-200 group ${showText ? "gap-3 px-2.5 py-2" : "justify-center p-1.5"
+            }`}
         >
           <span className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0 bg-slate-100/90 dark:bg-gray-800/90 text-slate-500 dark:text-gray-400 group-hover:bg-red-100 dark:group-hover:bg-red-900/40 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
             <svg {...iconProps}>
@@ -648,7 +637,7 @@ const AppSidebar: React.FC = () => {
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
           background: rgba(15, 23, 42, 0.55);
-        }
+        } 
 
         @keyframes slide-in-from-top-2 {
           from {
