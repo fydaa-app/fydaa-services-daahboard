@@ -8,6 +8,7 @@ import {
 } from "../ui/table";
 import Badge from "../ui/badge/Badge";
 import EditGoal from "@/components/form/admin-form/EditGoal";
+import TableActionButtons from "@/components/common/TableActionButtons";
 import { toast } from "react-hot-toast";
 
 // Import or define the same types that EditGoal is using
@@ -259,23 +260,14 @@ export default function GoalListTable({ goals, error, onRefresh }: GoalTableProp
                       {new Date(goal.createdAt).toLocaleDateString()}
                     </TableCell>
                     <TableCell className="px-4 py-3">
-                      <div className="flex gap-2">                       
-                        <button
-                          onClick={() => handleOpenEditModal(goal)}
-                          className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-sm font-medium text-blue-600 shadow-theme-xs hover:bg-gray-50 hover:text-blue-800 dark:border-gray-700 dark:bg-gray-800 dark:text-blue-400 dark:hover:bg-white/[0.03] dark:hover:text-blue-300"
-                          aria-label={`Edit ${goal.name}`}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDeleteGoal(goal.id)}
-                          disabled={isDeleting === goal.id}
-                          className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-sm font-medium text-red-600 shadow-theme-xs hover:bg-gray-50 hover:text-red-800 dark:border-gray-700 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-white/[0.03] dark:hover:text-red-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                          aria-label={`Delete ${goal.name}`}
-                        >
-                          {isDeleting === goal.id ? 'Deleting...' : 'Delete'}
-                        </button>
-                      </div>                     
+                      <TableActionButtons
+                        size="sm"
+                        onEdit={() => handleOpenEditModal(goal)}
+                        onDelete={() => handleDeleteGoal(goal.id)}
+                        isDeleting={isDeleting === goal.id}
+                        editTitle={`Edit ${goal.name}`}
+                        deleteTitle={`Delete ${goal.name}`}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}

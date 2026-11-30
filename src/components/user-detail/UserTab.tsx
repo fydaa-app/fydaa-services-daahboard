@@ -2,7 +2,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { toast } from "react-hot-toast";
 import Badge from "../ui/badge/Badge";
 import PerformanceXIRRTable from "../tables/PerformanceXIRRTable";
@@ -1251,179 +1250,472 @@ export default function UserTab({
   }, [activeTab, userDetails?.id, userDetails.fromApp]);
 
   // Determine which portfolio/stock tabs to show based on user type
-  // const isSavestmentUser = portfolioDetails.length === 0 && mutualFundDetails.length > 0;
   const isFydaaUser = portfolioDetails.length > 0;
+  const fullName = `${userDetails.firstName || ""} ${userDetails.lastName || ""}`.trim() || "User";
+  const initials = fullName
+    .split(" ")
+    .filter(Boolean)
+    .map((n) => n[0]?.toUpperCase())
+    .slice(0, 2)
+    .join("") || "U";
+
+  const activeHoldings = isFydaaUser ? portfolioDetails : mutualFundDetails;
+  const totalCurrentValue = activeHoldings.reduce((acc, item) => acc + (Number(item.currentValue) || 0), 0);
+  const totalProfit = activeHoldings.reduce((acc, item) => acc + (Number(item.totalProfit) || 0), 0);
+  const isActiveSub = userDetails.main_subscription_status === 1;
+  const isNegativeBalance = (userDetails.current_balance || 0) < 0;
+
+  const tabsList = [
+    "Portfolio",
+    "Transaction",
+    "Subscription",
+    isFydaaUser ? "Stock" : "Mutual Fund",
+    "Payments",
+    ...(userDetails.fromApp?.toLowerCase() === "savestment" ? ["Account Ledger"] : []),
+    "Profile",
+    "Reports",
+    ...(isFydaaUser ? ["pending Actions"] : []),
+  ];
+
+  const handleCopyText = (text: string, label: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    toast.success(`${label} copied!`);
+  };
+
+  const handleWhatsApp = () => {
+    const cleanPhone = (userDetails.mobileNumber || "").replace(/[^0-9]/g, "");
+    const code = (userDetails.callingCode || "91").replace(/[^0-9]/g, "");
+    const text = encodeURIComponent(
+      `Hello ${fullName}, this is from Fydaa Advisory Support regarding your account.`
+    );
+    window.open(`https://wa.me/${code}${cleanPhone}?text=${text}`, "_blank");
+  };
+
+  const panStatusLower = (userDetails.panStatus || "").toLowerCase();
+  const isPanVerified = panStatusLower.includes("verif") || panStatusLower.includes("complet") || panStatusLower === "approved";
 
   return (
-    <div className="grid grid-cols-12 gap-4 md:gap-6">
-      {/* Left Column - User Profile */}
-      <div className="col-span-12 xl:col-span-4 p-5 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6">
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-          <div className="items-center w-full">
-            <div className="w-20 h-20 overflow-hidden border border-gray-200 rounded-full dark:border-gray-800 mb-4">
-                <Image
-                width={80}
-                height={80}
-                src="/images/user/user-image.png"
-                alt="user"
+    <div className="space-y-6">
+      {/* Top Profile Hero Card */}
+      <div className="relative overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs">
+        {/* Subtle top gradient bar */}
+        <div className="h-2 bg-gradient-to-r from-gray-900 via-purple-600 to-emerald-500" />
+        <div className="p-5 sm:p-6">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+            {/* Avatar + Primary Identity */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="relative shrink-0">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-gray-900 to-purple-600 text-white font-bold flex items-center justify-center text-xl sm:text-2xl shadow-lg shadow-gray-900/15">
+                  {initials}
+                </div>
+                <span
+                  title={isActiveSub ? "Active Subscription" : "Inactive Subscription"}
+                  className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-white dark:border-gray-900 ${
+                    isActiveSub ? "bg-emerald-500" : "bg-gray-400"
+                  }`}
                 />
-            </div>
-            <div className="order-3 xl:order-2 mb-4">
-              <h4 className="mb-2 text-lg font-semibold text-center text-gray-800 dark:text-white/90 xl:text-left">
-                {userDetails.firstName} {userDetails.lastName}
-              </h4>
-              <div className="flex flex-col items-center gap-1 text-center xl:flex-row xl:gap-3 xl:text-left mb-2">
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {userDetails.userRole}
-                </p>
-                <div className="hidden h-3.5 w-px bg-gray-300 dark:bg-gray-700 xl:block"></div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {userDetails.city}, {userDetails.country}
-                </p>
               </div>
-              <div className="mt-4 space-y-2">
-                <p className="text-sm text-gray-600 dark:text-gray-300 mb-3">
-                  Email : {userDetails.email}
-                </p>
-                <p className="text-sm text-gray-600 dark:text-gray-300 mb-3">
-                  Phone : {userDetails.callingCode} {userDetails.mobileNumber}
-                </p>
-                <p className="text-sm text-gray-600 dark:text-gray-300 mb-3">
-                  PAN Status : {userDetails.panStatus}
-                </p>
-                <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <div className="flex items-center gap-2 mb-6">
-                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                      Referral Information
-                    </p>
-                  </div>
-                  {userDetails.referredBy && referralDetails ? (
-                    <>
-                      <div className="space-y-3">
-                        <div className="bg-white dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-600">
-                          <div className="flex items-center gap-1">
-                            <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Referred By</span>
-                          </div>
-                          <div className="space-y-2 mb-2">
-                            <div className="flex items-center gap-2">
-                              <code className="px-2 py-1  text-green-700 dark:text-green-300  text-sm font-mono">
-                                {referralDetails.firstName} {referralDetails.lastName}
-                              </code>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <code className="px-2 py-1 text-blue-700 dark:text-blue-300 text-sm font-mono">
-                                {referralDetails.callingCode} {referralDetails.mobileNumber}
-                              </code>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <code className="px-2 py-1 text-purple-700 dark:text-purple-300 text-sm font-mono">
-                                {userDetails.referredBy}
-                              </code>
-                            </div>
-                          </div>
-                          <div className="flex items-center justify-between mb-2">
-                            <div className="flex items-center gap-2">
-                              <Badge color="success">Successfully Mapped</Badge>
-                            </div>
-                          </div>
-                          <button
-                            onClick={handleShowReferralMapping}
-                            className="w-full px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:scale-[1.02] active:scale-[0.98]"
-                          >
-                            <div className="flex items-center justify-center gap-2">
-                              Map Different Referral Code
-                            </div>
-                          </button>
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-orange-600 dark:text-orange-400 text-sm">Not Mapped</span>
-                        <Badge color="warning">Pending</Badge>
-                      </div>
-                      {!userDetails.referredBy && (
-                        <button
-                          onClick={handleShowReferralMapping}
-                          className="w-full px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors"
-                        >
-                          Map Referral Code
-                        </button>
-                      )}
-                    </div>
+
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white tracking-tight">
+                    {fullName}
+                  </h2>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                      isPanVerified
+                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                        : "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                    }`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${isPanVerified ? "bg-emerald-500" : "bg-amber-500"}`} />
+                    PAN: {userDetails.panStatus || "Pending"}
+                  </span>
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                      isActiveSub
+                        ? "bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700"
+                        : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400 border border-gray-200 dark:border-gray-700"
+                    }`}
+                  >
+                    {isActiveSub ? "Subscribed" : "Free / Inactive"}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500 dark:text-gray-400">
+                  {userDetails.userRole && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                      {userDetails.userRole}
+                    </span>
+                  )}
+                  {(userDetails.city || userDetails.country) && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                      {[userDetails.city, userDetails.state, userDetails.country].filter(Boolean).join(", ")}
+                    </span>
+                  )}
+                  {userDetails.referralCode && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopyText(userDetails.referralCode, "Referral code")}
+                      className="inline-flex items-center gap-1.5 font-mono text-xs px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                      title="Click to copy referral code"
+                    >
+                      Ref: {userDetails.referralCode}
+                      <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                      </svg>
+                    </button>
                   )}
                 </div>
-                {userDetails.old_user !== 1 && (
-                <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <button
-                    type="button"
-                    onClick={handleDeactivateClick}
-                    disabled={loadingEligibility}
-                    className="w-full px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
-                  >
-                    {loadingEligibility ? "Checking…" : "Deactivate User"}
-                  </button>
-                </div>
-              )}
               </div>
+            </div>
+
+            {/* Quick Action Buttons */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleWhatsApp}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium shadow-xs transition-all"
+              >
+                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.141 5.266-1.375c1.469.797 3.125 1.219 4.766 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.016-1.297-4.984-4.344-5.141-4.547-.141-.203-1.234-1.641-1.234-3.125 0-1.484.781-2.219 1.063-2.516.281-.297.609-.375.813-.375.203 0 .406 0 .578.016.188.016.438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.094.203-.156.328-.297.5-.156.172-.313.391-.453.516-.141.141-.297.297-.125.594.172.297.766 1.266 1.641 2.047 1.125 1 2.078 1.313 2.375 1.469.297.141.469.125.641-.078.172-.203.75-.875.953-1.172.203-.297.406-.25.672-.141.281.094 1.766.828 2.063.984.297.141.5.219.578.344.078.125.078.719-.172 1.422z" />
+                </svg>
+                WhatsApp
+              </button>
+
+              <button
+                type="button"
+                onClick={handleShowAdvisorModal}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm font-medium transition-colors"
+              >
+                {advisor ? "Change Advisor" : "Assign Advisor"}
+              </button>
+
+              {userDetails.old_user !== 1 && (
+                <button
+                  type="button"
+                  onClick={handleDeactivateClick}
+                  disabled={loadingEligibility}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-950/60 disabled:opacity-50 text-red-700 dark:text-red-400 text-sm font-medium transition-colors"
+                >
+                  {loadingEligibility ? "Checking..." : "Deactivate"}
+                </button>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Deactivate user confirmation dialog */}
-      <ConfirmationDialog
-        isOpen={deactivateDialogOpen}
-        onClose={handleDeactivateDialogClose}
-        onConfirm={handleDeactivateConfirm}
-        title="Deactivate User"
-        message={
-          eligibilityResult?.pendingSip || eligibilityResult?.pendingDues
-            ? `${eligibilityResult?.message || ""} Do you still want to deactivate this user?`
-            : "Are you sure you want to deactivate this user? This action may affect the user's access."
-        }
-        confirmText="Deactivate"
-        cancelText="Cancel"
-        variant="danger"
-        isLoading={deactivating}
-      />
+      {/* 4-Card KPI Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Total Investment
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">
+            {formatCurrency(userDetails.total_investment || 0)}
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            Lifetime invested capital
+          </p>
+        </div>
 
-      {/* Deactivate success dialog */}
-      <ConfirmationDialog
-        isOpen={deactivateSuccessOpen}
-        onClose={goToUserList}
-        onConfirm={goToUserList}
-        title="Success"
-        message="Successfully deactivated the user."
-        confirmText="Back to User List"
-        cancelText="Close"
-        variant="info"
-      />
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Current Balance
+            </span>
+            <span
+              className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+                isNegativeBalance
+                  ? "bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400"
+                  : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
+              }`}
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+            </span>
+          </div>
+          <p
+            className={`text-2xl font-bold ${
+              isNegativeBalance ? "text-red-600 dark:text-red-400" : "text-gray-900 dark:text-white"
+            }`}
+          >
+            {formatCurrency(userDetails.current_balance || 0)}
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            {isNegativeBalance ? "Outstanding negative balance" : "Available wallet / ledger balance"}
+          </p>
+        </div>
 
-      {/* Right Column - Tabs Content */}
-      <div className="col-span-12 xl:col-span-8 p-5 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6">
-        <div className="flex flex-col gap-5">
-          {/* Tabs Navigation */}
-          <div className="flex gap-2 overflow-x-auto">
-            {['Portfolio', 'Transaction', 'Subscription', isFydaaUser ? 'Stock' : 'Mutual Fund', 'Payments', ...(userDetails.fromApp?.toLowerCase() === 'savestment' ? ['Account Ledger'] : []), 'Profile', 'Reports', !isFydaaUser ? '' : 'pending Actions'].map((tab) => (
-              <button
-                key={tab}
-                onClick={() => handleTabChange(tab)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap
-                  ${
-                    activeTab === tab 
-                      ? 'bg-primary dark:bg-primary-dark bg-gray-100 text-gray-500'
-                      : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 dark:text-gray-400'
-                  }`}
-              >
-                {tab}
-              </button>
-            ))}
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              {isFydaaUser ? "Portfolio Value" : "Mutual Fund Value"}
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+            </span>
+          </div>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">
+            {formatCurrency(totalCurrentValue)}
+          </p>
+          <p className="text-xs mt-1 flex items-center gap-1.5">
+            <span className="text-gray-500 dark:text-gray-400">{activeHoldings.length} active</span>
+            <span className="text-gray-300 dark:text-gray-700">•</span>
+            <span className={totalProfit >= 0 ? "text-emerald-600 dark:text-emerald-400 font-medium" : "text-red-600 dark:text-red-400 font-medium"}>
+              {totalProfit >= 0 ? "+" : ""}{formatCurrency(totalProfit)} P&L
+            </span>
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Goal & Plan
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white truncate">
+            {subscriptions?.[0]?.plan_name || (isActiveSub ? "Active Plan" : "No Plan")}
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            {userDetails.userGoal?.sipAmount
+              ? `SIP: ${formatCurrency(userDetails.userGoal.sipAmount)}/mo`
+              : userDetails.subscription_date
+              ? `Since ${new Date(userDetails.subscription_date).toLocaleDateString()}`
+              : "No active SIP goal"}
+          </p>
+        </div>
+      </div>
+
+      {/* Main 12-Col Content Grid */}
+      <div className="grid grid-cols-12 gap-5 md:gap-6">
+        {/* Left Sidebar - Contact, Referral, Team */}
+        <div className="col-span-12 xl:col-span-4 space-y-5">
+          {/* Contact & Personal Card */}
+          <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-4">
+              Contact & Personal Info
+            </h3>
+            <div className="space-y-3.5 text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs text-gray-400 dark:text-gray-500">Email</p>
+                  <p className="font-medium text-gray-900 dark:text-gray-100 break-all">
+                    {userDetails.email || "—"}
+                  </p>
+                </div>
+                {userDetails.email && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopyText(userDetails.email, "Email")}
+                    className="shrink-0 p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    title="Copy email"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs text-gray-400 dark:text-gray-500">Mobile</p>
+                  <p className="font-medium text-gray-900 dark:text-gray-100">
+                    {userDetails.callingCode} {userDetails.mobileNumber || "—"}
+                  </p>
+                </div>
+                {userDetails.mobileNumber && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopyText(`${userDetails.callingCode || ""} ${userDetails.mobileNumber}`, "Phone number")}
+                    className="shrink-0 p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    title="Copy phone"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
+                <div>
+                  <p className="text-xs text-gray-400 dark:text-gray-500">Date of Birth</p>
+                  <p className="font-medium text-gray-900 dark:text-gray-100">
+                    {userDetails.dob ? new Date(userDetails.dob).toLocaleDateString() : "—"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400 dark:text-gray-500">Gender</p>
+                  <p className="font-medium text-gray-900 dark:text-gray-100 capitalize">
+                    {userDetails.gender || "—"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
+                <p className="text-xs text-gray-400 dark:text-gray-500">Address</p>
+                <p className="font-medium text-gray-900 dark:text-gray-100 mt-0.5 leading-relaxed">
+                  {[
+                    userDetails.address?.addressLine1,
+                    userDetails.address?.addressLine2,
+                    userDetails.city,
+                    userDetails.state,
+                    userDetails.pincode,
+                    userDetails.country,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || "—"}
+                </p>
+              </div>
+            </div>
           </div>
 
-          {/* Tabs Content */}
-          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
+          {/* Referral Information Card */}
+          <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                Referral Mapping
+              </h3>
+              {userDetails.referredBy && referralDetails ? (
+                <Badge color="success">Mapped</Badge>
+              ) : (
+                <Badge color="warning">Pending</Badge>
+              )}
+            </div>
+
+            {userDetails.referredBy && referralDetails ? (
+              <div className="space-y-3">
+                <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200/80 dark:border-gray-700 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-gray-500 dark:text-gray-400">Referred By</span>
+                    <code className="px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 text-xs font-mono font-semibold">
+                      {userDetails.referredBy}
+                    </code>
+                  </div>
+                  <p className="font-semibold text-gray-900 dark:text-white text-sm">
+                    {referralDetails.firstName} {referralDetails.lastName}
+                  </p>
+                  <p className="text-xs text-gray-600 dark:text-gray-400 font-mono">
+                    {referralDetails.callingCode} {referralDetails.mobileNumber}
+                  </p>
+                </div>
+                <button
+                  onClick={handleShowReferralMapping}
+                  className="w-full px-4 py-2.5 bg-gray-900 hover:bg-black text-white dark:bg-white dark:hover:bg-gray-100 dark:text-gray-900 text-sm font-medium rounded-xl transition-colors shadow-xs"
+                >
+                  Map Different Referral Code
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  This user has not been mapped to an employee or partner referral code yet.
+                </p>
+                {!userDetails.referredBy && (
+                  <button
+                    onClick={handleShowReferralMapping}
+                    className="w-full px-4 py-2.5 bg-gray-900 hover:bg-black text-white dark:bg-white dark:hover:bg-gray-100 dark:text-gray-900 text-sm font-medium rounded-xl transition-colors shadow-xs"
+                  >
+                    Map Referral Code
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Assigned Team Quick Card */}
+          <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs space-y-4">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Assigned Team
+            </h3>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/70">
+                <div className="min-w-0">
+                  <p className="text-xs text-gray-400 dark:text-gray-500">Advisor</p>
+                  <p className="font-medium text-sm text-gray-900 dark:text-white truncate">
+                    {advisor?.name || "Not Assigned"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleShowAdvisorModal}
+                  className="shrink-0 text-xs font-semibold text-gray-900 dark:text-gray-100 hover:underline"
+                >
+                  {advisor ? "Change" : "Assign"}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/70">
+                <div className="min-w-0">
+                  <p className="text-xs text-gray-400 dark:text-gray-500">Relationship Manager</p>
+                  <p className="font-medium text-sm text-gray-900 dark:text-white truncate">
+                    {relationshipManager?.name || "Not Assigned"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleShowRMModal}
+                  className="shrink-0 text-xs font-semibold text-gray-900 dark:text-gray-100 hover:underline"
+                >
+                  {relationshipManager ? "Change" : "Assign"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column - Tabs Content */}
+        <div className="col-span-12 xl:col-span-8 space-y-5">
+          <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-6 shadow-xs">
+            {/* Segmented Pill Tabs Navigation */}
+            <div className="flex gap-1.5 overflow-x-auto pb-3 mb-5 border-b border-gray-100 dark:border-gray-800">
+              {tabsList.map((tab) => {
+                const isActive = activeTab === tab;
+                const displayLabel = tab === "pending Actions" ? "Pending Actions" : tab;
+                return (
+                  <button
+                    key={tab}
+                    onClick={() => handleTabChange(tab)}
+                    className={`px-3.5 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
+                      isActive
+                        ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900 shadow-xs"
+                        : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-200"
+                    }`}
+                  >
+                    {displayLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Tabs Content */}
+            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.02]">
             
             {/* Portfolio Tab */}
             {activeTab === 'Portfolio' && (
@@ -1583,6 +1875,36 @@ export default function UserTab({
           </div>
         </div>
       </div>
+      </div>
+
+      {/* Deactivate user confirmation dialog */}
+      <ConfirmationDialog
+        isOpen={deactivateDialogOpen}
+        onClose={handleDeactivateDialogClose}
+        onConfirm={handleDeactivateConfirm}
+        title="Deactivate User"
+        message={
+          eligibilityResult?.pendingSip || eligibilityResult?.pendingDues
+            ? `${eligibilityResult?.message || ""} Do you still want to deactivate this user?`
+            : "Are you sure you want to deactivate this user? This action may affect the user's access."
+        }
+        confirmText="Deactivate"
+        cancelText="Cancel"
+        variant="danger"
+        isLoading={deactivating}
+      />
+
+      {/* Deactivate success dialog */}
+      <ConfirmationDialog
+        isOpen={deactivateSuccessOpen}
+        onClose={goToUserList}
+        onConfirm={goToUserList}
+        title="Success"
+        message="Successfully deactivated the user."
+        confirmText="Back to User List"
+        cancelText="Close"
+        variant="info"
+      />
 
       {/* Referral Mapping Modal */}
       {showReferralMapping && (
@@ -1774,9 +2096,9 @@ export default function UserTab({
       userDetails.fromApp?.toLowerCase() === 'savestment' && 
       xirrData && 
       xirrService.hasValidData(xirrData) && (
-        <div className="col-span-12 w-full p-5 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6 mt-6">
+        <div className="w-full p-5 border border-gray-200 rounded-2xl bg-white dark:bg-gray-900 dark:border-gray-800 lg:p-6 shadow-xs">
           <div className="border-b border-gray-100 dark:border-white/[0.05] pb-4 mb-6">
-            <h3 className="text-lg font-semibold dark:text-gray-400">Performance Metrics (XIRR)</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-200">Performance Metrics (XIRR)</h3>
           </div>
           <PerformanceXIRRTable 
             portfolioXIRR={xirrData.portfolioXIRR}

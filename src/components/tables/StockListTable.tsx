@@ -11,6 +11,7 @@ import Badge from "../ui/badge/Badge";
 import { toast } from "react-hot-toast";
 import EditStockModal from "@/components/form/admin-form/EditStock";
 import ConfirmationDialog from "../ui/dialog/ConfirmationDialog";
+import TableActionButtons from "../common/TableActionButtons";
 import AffectedTemplatesModal, {
   AffectedData,
   AffectedPortfolioItem,
@@ -110,15 +111,15 @@ const RECOMMENDATION_LABELS: Record<number, string> = {
 };
 
 const getPriceChange = (current: string, previous: string) => {
-  const currentPrice = parseFloat(current);
-  const prevPrice = parseFloat(previous);
+  const currentPrice = parseFloat(current) || 0;
+  const prevPrice = parseFloat(previous) || 0;
   const change = currentPrice - prevPrice;
-  const percentChange = (change / prevPrice) * 100;
-  
+  const percentChange = prevPrice !== 0 ? (change / prevPrice) * 100 : 0;
+
   return {
     value: change.toFixed(2),
     percent: percentChange.toFixed(2),
-    isPositive: change >= 0
+    isPositive: change >= 0,
   };
 };
 
@@ -144,10 +145,11 @@ export default function StockListTable({ stocks, error, onRefresh }: StockTableP
     previousType?: number;
   }>({ isOpen: false });
 
-  const handleDeleteStock = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this stock? This action cannot be undone.')) {
-      return;
-    }
+  const [deleteTarget, setDeleteTarget] = useState<Stock | null>(null);
+
+  const handleConfirmDeleteStock = async () => {
+    if (!deleteTarget) return;
+    const id = deleteTarget.id;
 
     setIsDeleting(id);
     try {
@@ -165,6 +167,7 @@ export default function StockListTable({ stocks, error, onRefresh }: StockTableP
       }
 
       toast.success('Stock deleted successfully');
+      setDeleteTarget(null);
       onRefresh?.();
     } catch (err) {
       console.error('Error deleting stock:', err);
@@ -547,93 +550,115 @@ export default function StockListTable({ stocks, error, onRefresh }: StockTableP
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
+    <div className="overflow-hidden rounded-2xl border border-gray-200/80 bg-white dark:border-gray-800 dark:bg-gray-900 shadow-xs">
       <div className="max-w-full overflow-x-auto">
-        <div className="min-w-[1200px]">
-          {error && <p className="text-red-500 p-4">{error}</p>}
+        <div className="min-w-[1250px]">
+          {error && (
+            <div className="p-6 text-center bg-red-50 dark:bg-red-900/10 border-b border-red-100 dark:border-red-900/20">
+              <p className="text-red-600 dark:text-red-400 text-sm font-medium">{error}</p>
+            </div>
+          )}
           {!error && stocks.length > 0 ? (
             <Table>
-              <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]">
+              <TableHeader className="bg-slate-50/80 dark:bg-gray-800/60 border-b border-gray-100 dark:border-gray-800">
                 <TableRow>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-5 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Stock Name
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Ticker
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
+                    Ticker / ISIN
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Current Price
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Change
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
+                    Day Change
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Type
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
+                    Type & Cap
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Cap Type
-                  </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Geography
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Recommendation
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Rationale
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Updated At
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-5 py-3.5 font-semibold text-slate-600 text-end text-xs uppercase tracking-wider dark:text-gray-400">
                     Actions
                   </TableCell>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
+              <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {localStocks.map((stock) => {
                   const change = getPriceChange(stock.currentPrice, stock.yesterdayPrice);
                   const latestRationale = getLatestRationale(stock.rationales);
-                  
+                  const recVal = Number(stock.recommendationStock) || 0;
+                  const recStyles =
+                    recVal === 1
+                      ? "border-emerald-200 bg-emerald-50/70 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+                      : recVal === 2
+                      ? "border-amber-200 bg-amber-50/70 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+                      : recVal === 3
+                      ? "border-rose-200 bg-rose-50/70 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                      : "border-gray-200 bg-white text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200";
+
                   return (
-                    <TableRow key={stock.id}>
-                      <TableCell className="px-5 py-4 sm:px-6 text-start">
+                    <TableRow
+                      key={stock.id}
+                      className="hover:bg-slate-50/70 dark:hover:bg-gray-800/50 transition-colors"
+                    >
+                      <TableCell className="px-5 py-4 text-start">
                         <div className="flex items-center gap-3">
-                          <div>
-                            <span className="block font-medium text-gray-800 text-theme-sm dark:text-white/90">
+                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gray-100 to-blue-50 dark:from-gray-900/60 dark:to-blue-950/40 border border-gray-200 dark:border-gray-700 flex items-center justify-center shrink-0">
+                            <span className="text-xs font-bold text-gray-900 dark:text-gray-200">
+                              {(stock.ticker || stock.stockName || "ST").slice(0, 3).toUpperCase()}
+                            </span>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="block font-semibold text-gray-900 text-sm dark:text-white truncate max-w-[200px]" title={stock.stockName}>
                               {stock.stockName}
                             </span>
-                            <span className="block text-gray-500 text-xs mt-1">
+                            <span className="inline-flex items-center px-1.5 py-0.5 mt-0.5 rounded bg-slate-100 dark:bg-gray-800 text-slate-500 dark:text-gray-400 text-[11px] font-mono">
                               #{stock.scriptcode}
                             </span>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                        <span className="block font-medium text-gray-800 dark:text-gray-200">{stock.ticker}</span>
+                      <TableCell className="px-4 py-3 text-start">
+                        <span className="block font-semibold text-sm text-gray-900 dark:text-gray-100">
+                          {stock.ticker}
+                        </span>
                         {stock.isin && (
-                          <span className="block text-[11px] text-gray-500 dark:text-gray-400 font-mono">
+                          <span className="block text-[11px] text-gray-500 dark:text-gray-400 font-mono mt-0.5">
                             {stock.isin}
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                        {formatCurrency(stock.currentPrice)}
+                      <TableCell className="px-4 py-3 text-start">
+                        <span className="font-mono text-sm font-semibold text-gray-900 dark:text-gray-100">
+                          {formatCurrency(stock.currentPrice)}
+                        </span>
                       </TableCell>
                       <TableCell className="px-4 py-3 text-start">
                         <Badge color={change.isPositive ? "success" : "error"}>
-                          {change.value} ({change.percent}%)
+                          {change.isPositive ? "▲" : "▼"} {change.value} ({change.percent}%)
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                        {stock.StockType}
+                      <TableCell className="px-4 py-3 text-start">
+                        <div className="flex flex-col gap-1 items-start">
+                          <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                            {stock.StockType || "—"}
+                          </span>
+                          {stock.CapType && <Badge color="primary">{stock.CapType}</Badge>}
+                        </div>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                        <Badge color="primary">
-                          {stock.CapType}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
+                      <TableCell className="px-4 py-3 text-start">
                         {stock.geography ? (
                           <Badge color="warning">
                             {stock.geography === 'GreaterChina' ? 'Greater China'
@@ -645,14 +670,14 @@ export default function StockListTable({ stocks, error, onRefresh }: StockTableP
                           <span className="text-xs text-gray-400 italic">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
+                      <TableCell className="px-4 py-3 text-start">
                         <select
-                          value={Number(stock.recommendationStock) || 0}
+                          value={recVal}
                           onChange={(e) => handleRecommendationSelect(stock, Number(e.target.value))}
                           disabled={isCheckingAffected || isUpdatingRecommendation}
-                          className="w-full rounded-md border border-gray-300 bg-white px-2 py-1 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 disabled:opacity-50"
+                          className={`w-full min-w-[115px] rounded-xl border px-2.5 py-1.5 text-xs font-semibold shadow-2xs focus:outline-none focus:ring-2 focus:ring-gray-900/20 dark:focus:ring-white/20 disabled:opacity-50 transition-colors ${recStyles}`}
                         >
-                          <option value="0" disabled>Select Recommendation</option>
+                          <option value="0" disabled>Select</option>
                           <option value="1">Buy</option>
                           <option value="2">Hold</option>
                           <option value="3">Sell</option>
@@ -662,14 +687,14 @@ export default function StockListTable({ stocks, error, onRefresh }: StockTableP
                         {latestRationale ? (
                           <button
                             onClick={() => viewRationaleFile(latestRationale.file)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-400 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-900 hover:text-white bg-gray-100 hover:bg-gray-900 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-900 dark:hover:text-white border border-gray-200 dark:border-gray-700 rounded-xl transition-all"
                             title="View rationale PDF"
                           >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                             </svg>
-                            View PDF
+                            PDF
                           </button>
                         ) : (
                           <span className="text-xs text-gray-400 dark:text-gray-500 italic">
@@ -677,34 +702,23 @@ export default function StockListTable({ stocks, error, onRefresh }: StockTableP
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-theme-sm dark:text-gray-400">
+                      <TableCell className="px-4 py-3 text-slate-500 text-xs dark:text-gray-400 whitespace-nowrap">
                         {new Date(stock.updatedAt).toLocaleString('en-IN', {
                           year: 'numeric',
                           month: 'short',
                           day: 'numeric',
                           hour: '2-digit',
                           minute: '2-digit',
-                          second: '2-digit'
                         })}
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex gap-2">                       
-                          <button
-                            onClick={() => handleOpenEditModal(stock)}
-                            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-sm font-medium text-blue-600 shadow-theme-xs hover:bg-gray-50 hover:text-blue-800 dark:border-gray-700 dark:bg-gray-800 dark:text-blue-400 dark:hover:bg-white/[0.03] dark:hover:text-blue-300"
-                            aria-label={`Edit ${stock.stockName}`}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => handleDeleteStock(stock.id)}
-                            disabled={isDeleting === stock.id}
-                            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-sm font-medium text-red-600 shadow-theme-xs hover:bg-gray-50 hover:text-red-800 dark:border-gray-700 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-white/[0.03] dark:hover:text-red-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                            aria-label={`Delete ${stock.stockName}`}
-                          >
-                            {isDeleting === stock.id ? 'Deleting...' : 'Delete'}
-                          </button>
-                        </div>                     
+                      <TableCell className="px-5 py-3 text-end">
+                        <TableActionButtons
+                          onEdit={() => handleOpenEditModal(stock)}
+                          onDelete={() => setDeleteTarget(stock)}
+                          isDeleting={isDeleting === stock.id}
+                          editTitle={`Edit ${stock.stockName}`}
+                          deleteTitle={`Delete ${stock.stockName}`}
+                        />
                       </TableCell>
                     </TableRow>
                   );
@@ -713,12 +727,12 @@ export default function StockListTable({ stocks, error, onRefresh }: StockTableP
             </Table>
           ) : (
             !error && (
-              <div className="m-4 p-4 text-center">
-                <p className="text-gray-500">No stocks found.</p>
-              </div>             
+              <div className="py-16 px-6 text-center bg-slate-50/30 dark:bg-gray-800/20">
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">No stocks found.</p>
+              </div>
             )
           )}
-          
+
           {editingStock && (
             <EditStockModal
               isOpen={isModalOpen}
@@ -730,6 +744,19 @@ export default function StockListTable({ stocks, error, onRefresh }: StockTableP
               }}
             />
           )}
+
+          {/* Delete stock confirmation dialog */}
+          <ConfirmationDialog
+            isOpen={Boolean(deleteTarget)}
+            onClose={() => setDeleteTarget(null)}
+            onConfirm={handleConfirmDeleteStock}
+            title="Delete Stock"
+            message={`Are you sure you want to delete "${deleteTarget?.stockName || ""}"? This action cannot be undone.`}
+            confirmText="Delete"
+            cancelText="Cancel"
+            variant="danger"
+            isLoading={isDeleting !== null}
+          />
 
           {/* Simple confirmation dialog when no templates/portfolios are affected */}
           <ConfirmationDialog

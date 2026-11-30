@@ -9,6 +9,7 @@ import {
 import { useState } from 'react';
 import { toast } from 'react-hot-toast';
 import UpdatePackageService from '@/components/form/admin-form/UpdatePackageService';
+import TableActionButtons from '@/components/common/TableActionButtons';
 
 export interface PackageServiceTableProps {
   packageServices: {
@@ -185,22 +186,13 @@ export default function PackageServiceTable({ packageServices, error, onRefresh 
                       {new Date(service.createdAt).toLocaleDateString()}
                     </TableCell>
                     <TableCell className="px-4 py-3">
-                      <div className="flex gap-2">                        
-                        <button
-                          onClick={() => handleEdit(service)} 
-                          className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-sm font-medium text-blue-600 shadow-theme-xs hover:bg-gray-50 hover:text-blue-800 dark:border-gray-700 dark:bg-gray-800 dark:text-blue-400 dark:hover:bg-white/[0.03] dark:hover:text-blue-300"
-                          aria-label={`Edit ${service.serviceName}`}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(service.id)} 
-                          className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-sm font-medium text-red-600 shadow-theme-xs hover:bg-gray-50 hover:text-red-800 dark:border-gray-700 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-white/[0.03] dark:hover:text-red-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                          aria-label={`Delete ${service.serviceName}`}
-                        >
-                          Delete
-                        </button>                        
-                      </div>
+                      <TableActionButtons
+                        size="sm"
+                        onEdit={() => handleEdit(service)}
+                        onDelete={() => handleDelete(service.id)}
+                        editTitle={`Edit ${service.serviceName}`}
+                        deleteTitle={`Delete ${service.serviceName}`}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}

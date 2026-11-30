@@ -43,7 +43,7 @@ const FundSchemesList: React.FC<FundSchemesListProps> = ({
 
   if (loading) {
     return (
-      <div className="flex flex-col justify-center items-center min-h-64 bg-gradient-to-br from-blue-50 to-indigo-100 rounded-xl">
+      <div className="flex flex-col justify-center items-center min-h-64 bg-gradient-to-br from-blue-50 to-gray-100 rounded-xl">
         <div className="relative">
           <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-200 border-t-blue-600"></div>
           <div className="absolute inset-0 rounded-full bg-blue-100 opacity-25 animate-pulse"></div>
@@ -80,7 +80,7 @@ const FundSchemesList: React.FC<FundSchemesListProps> = ({
             className="group bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-lg hover:border-blue-300 transition-all duration-300 overflow-hidden relative"
           >
             {/* Header Section */}
-            <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 px-6 py-4 border-b border-gray-100">
+            <div className="bg-gradient-to-r from-blue-50 via-gray-50 to-purple-50 px-6 py-4 border-b border-gray-100">
               <div className="flex items-start justify-between">
                 <div className="flex-1 min-w-0">
                   <h3 className="font-bold text-xl text-gray-900 mb-2 group-hover:text-blue-700 transition-colors">

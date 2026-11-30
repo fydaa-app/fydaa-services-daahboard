@@ -9,6 +9,7 @@ import {
 import Badge from "../ui/badge/Badge";
 import { toast } from "react-hot-toast";
 import EditRecommendedStockModal from "@/components/form/admin-form/EditRecommendedStock";
+import TableActionButtons from "../common/TableActionButtons";
 
 interface Stock {
   id: number;
@@ -158,93 +159,105 @@ export default function RecommendedStockListTable({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
+    <div className="overflow-hidden rounded-2xl border border-gray-200/80 bg-white dark:border-gray-800 dark:bg-gray-900 shadow-xs">
       <div className="max-w-full overflow-x-auto">
-        <div className="min-w-[1102px]">
-          {error && <p className="text-red-500 p-4">{error}</p>}
+        <div className="min-w-[1100px]">
+          {error && (
+            <div className="p-6 text-center bg-red-50 dark:bg-red-900/10 border-b border-red-100 dark:border-red-900/20">
+              <p className="text-red-600 dark:text-red-400 text-sm font-medium">{error}</p>
+            </div>
+          )}
           {!error && recommendedStocks.length > 0 ? (
             <Table>
-              <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]">
+              <TableHeader className="bg-slate-50/80 dark:bg-gray-800/60 border-b border-gray-100 dark:border-gray-800">
                 <TableRow>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-5 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Stock Name
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Symbol
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Current Price
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Entry Price
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Target Price
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Stop Loss Price
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
+                    Stop Loss
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Recommendation
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Frequency
-                  </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Updated At
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-5 py-3.5 font-semibold text-slate-600 text-end text-xs uppercase tracking-wider dark:text-gray-400">
                     Actions
                   </TableCell>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
+              <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {recommendedStocks.map((recommendedStock) => {
                   const recommendation = getPriceComparison(
-                    recommendedStock.currentPrice, 
-                    recommendedStock.entryPrice, 
+                    recommendedStock.currentPrice,
+                    recommendedStock.entryPrice,
                     recommendedStock.targetPrice
                   );
-                  
+                  const ticker = recommendedStock.stock?.ticker || "STK";
+
                   return (
-                    <TableRow key={recommendedStock.id}>
-                      <TableCell className="px-5 py-4 sm:px-6 text-start">
+                    <TableRow
+                      key={recommendedStock.id}
+                      className="hover:bg-slate-50/70 dark:hover:bg-gray-800/50 transition-colors"
+                    >
+                      <TableCell className="px-5 py-4 text-start">
                         <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gray-100 to-blue-50 dark:from-gray-900/60 dark:to-blue-950/40 border border-gray-200 dark:border-gray-700 flex items-center justify-center shrink-0">
+                            <span className="text-xs font-bold text-gray-900 dark:text-gray-200">
+                              {ticker.slice(0, 3).toUpperCase()}
+                            </span>
+                          </div>
                           <div>
-                            <span className="block font-medium text-gray-800 text-theme-sm dark:text-white/90">
+                            <span className="block font-semibold text-gray-900 text-sm dark:text-white">
                               {recommendedStock.stock?.stockName || `Stock ID: ${recommendedStock.stockId}`}
                             </span>
-                            <span className="block text-gray-500 text-xs mt-1">
-                              ID: {recommendedStock.id}
+                            <span className="inline-flex items-center px-1.5 py-0.5 mt-0.5 rounded bg-slate-100 dark:bg-gray-800 text-slate-500 dark:text-gray-400 text-[11px] font-mono">
+                              ID #{recommendedStock.id}
                             </span>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                        {recommendedStock.stock?.ticker || 'N/A'}
+                      <TableCell className="px-4 py-3 text-start">
+                        <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-200">
+                          {ticker}
+                        </span>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                        <span className="font-medium text-gray-900 dark:text-white">
+                      <TableCell className="px-4 py-3 text-start">
+                        <span className="font-mono text-sm font-semibold text-gray-900 dark:text-white">
                           {formatCurrency(recommendedStock.currentPrice)}
                         </span>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
+                      <TableCell className="px-4 py-3 text-start font-mono text-sm text-gray-700 dark:text-gray-300">
                         {!recommendedStock.entryPrice || recommendedStock.entryPrice === '0' ? (
-                          <span className="text-gray-400">Not set</span>
+                          <span className="text-xs text-gray-400 font-sans italic">Not set</span>
                         ) : (
                           formatCurrency(recommendedStock.entryPrice)
                         )}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
+                      <TableCell className="px-4 py-3 text-start font-mono text-sm text-emerald-600 dark:text-emerald-400 font-semibold">
                         {!recommendedStock.targetPrice || recommendedStock.targetPrice === '0' ? (
-                          <span className="text-gray-400">Not set</span>
+                          <span className="text-xs text-gray-400 font-sans font-normal italic">Not set</span>
                         ) : (
                           formatCurrency(recommendedStock.targetPrice)
                         )}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
+                      <TableCell className="px-4 py-3 text-start font-mono text-sm text-rose-600 dark:text-rose-400">
                         {!recommendedStock.stopLossPrice || recommendedStock.stopLossPrice === '0' ? (
-                          <span className="text-gray-400">Not set</span>  
+                          <span className="text-xs text-gray-400 font-sans italic">Not set</span>
                         ) : (
                           formatCurrency(recommendedStock.stopLossPrice)
                         )}
@@ -252,27 +265,23 @@ export default function RecommendedStockListTable({
                       <TableCell className="px-4 py-3 text-start">
                         {getRecommendationBadge(recommendation.status)}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-theme-sm dark:text-gray-400">
-                        {new Date(recommendedStock.updatedAt).toLocaleString()}
+                      <TableCell className="px-4 py-3 text-slate-500 text-xs dark:text-gray-400 whitespace-nowrap">
+                        {new Date(recommendedStock.updatedAt).toLocaleString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex gap-2">                       
-                          <button
-                            onClick={() => handleOpenEditModal(recommendedStock)}
-                            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-sm font-medium text-blue-600 shadow-theme-xs hover:bg-gray-50 hover:text-blue-800 dark:border-gray-700 dark:bg-gray-800 dark:text-blue-400 dark:hover:bg-white/[0.03] dark:hover:text-blue-300"
-                            aria-label={`Edit recommended stock for ${recommendedStock.stock?.stockName || 'stock'}`}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => handleDeleteStock(recommendedStock.id)}
-                            disabled={isDeleting === recommendedStock.id}
-                            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-sm font-medium text-red-600 shadow-theme-xs hover:bg-gray-50 hover:text-red-800 dark:border-gray-700 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-white/[0.03] dark:hover:text-red-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                            aria-label={`Delete recommended stock for ${recommendedStock.stock?.stockName || 'stock'}`}
-                          >
-                            {isDeleting === recommendedStock.id ? 'Deleting...' : 'Delete'}
-                          </button>
-                        </div>                     
+                      <TableCell className="px-5 py-3 text-end">
+                        <TableActionButtons
+                          onEdit={() => handleOpenEditModal(recommendedStock)}
+                          onDelete={() => handleDeleteStock(recommendedStock.id)}
+                          isDeleting={isDeleting === recommendedStock.id}
+                          editTitle={`Edit ${recommendedStock.stock?.stockName || "stock"}`}
+                          deleteTitle={`Delete ${recommendedStock.stock?.stockName || "stock"}`}
+                        />
                       </TableCell>
                     </TableRow>
                   );
@@ -281,9 +290,9 @@ export default function RecommendedStockListTable({
             </Table>
           ) : (
             !error && (
-              <div className="m-4 p-4 text-center">
-                <p className="text-gray-500">No recommended stocks found.</p>
-              </div>             
+              <div className="py-16 px-6 text-center bg-slate-50/30 dark:bg-gray-800/20">
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">No recommended stocks found.</p>
+              </div>
             )
           )}
           

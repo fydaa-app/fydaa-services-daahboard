@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import AccountLedgerTable from "@/components/tables/AccountLedgerTable";
+import TableSkeleton from "@/components/common/TableSkeleton";
 import { EmailModal } from "@/components/ui/modal/EmailModal";
-import Button from "@/components/ui/button/Button";
 import Cookies from "js-cookie";
 import { useRouter, useSearchParams } from "next/navigation";
 import Pagination from "@/components/tables/Pagination";
@@ -73,6 +73,7 @@ export default function AccountLedgerPage() {
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [emailSuccess, setEmailSuccess] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const limit = 10;
 
   const router = useRouter();
@@ -95,6 +96,7 @@ export default function AccountLedgerPage() {
 
   const loadData = async (page: number, search: string) => {
     try {
+      setIsLoading(true);
       const data = await getAccountLedgersList(page, limit, search);
       
       // Sort ledger entries: entries with credit/debit on top, zero amounts at bottom
@@ -132,6 +134,8 @@ export default function AccountLedgerPage() {
           totalPages: 0
         }
       });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -192,85 +196,200 @@ export default function AccountLedgerPage() {
   };
 
 
+  const pageTotals = useMemo(() => {
+    return apiResponse.data.reduce(
+      (acc, item) => {
+        acc.debit += parseFloat(item.debit || "0") || 0;
+        acc.credit += parseFloat(item.credit || "0") || 0;
+        return acc;
+      },
+      { debit: 0, credit: 0 }
+    );
+  }, [apiResponse.data]);
+
+  const formatINR = (val: number) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2,
+    }).format(val || 0);
+
   return (
-    <div>
+    <div className="space-y-6">
       <PageBreadcrumb pageTitle="Account Ledger" />
-      <div className="space-y-6">
-        <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-          {/* Header with title, search, and filters */}
-          <div className="px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-medium text-gray-800 dark:text-white/90 whitespace-nowrap">
-                Account Ledger Management
-              </h3>
-              
-              {/* Filters Row - Keep search and date picker on same line */}
-              <div className="flex items-center gap-4">
-                {/* Search Input */}
-                <div className="flex-1 max-w-md">
-                  <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                      <svg
-                        className="h-4 w-4 text-gray-400"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                        />
-                      </svg>
-                    </div>
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={handleSearchChange}
-                      placeholder="Search by User ID, Payment Type..."
-                      className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 bg-white placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-brand-800"
-                    />
-                  </div>
-                </div>
 
-                {/* Send Email Button - Always visible, on right side of search bar */}
-                <Button
-                  onClick={() => setIsEmailModalOpen(true)}
-                  size="sm"
-                  className="px-4 h-10 bg-brand-600 hover:bg-brand-700 text-white whitespace-nowrap"
-                >
-                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
-                  Send Email Report
-                </Button>
-              </div>
-            </div>
+      {/* Top KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Total Ledger Entries
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
+              </svg>
+            </span>
+          </div>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">
+            {apiResponse.meta.total}
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            {searchQuery ? `Filtered by "${searchQuery}"` : "All recorded ledger entries"}
+          </p>
+        </div>
 
-            {/* Success Message */}
-            {emailSuccess && (
-              <div className="mt-4 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-                <p className="text-sm text-green-700 dark:text-green-300">{emailSuccess}</p>
-              </div>
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Page Debit / Credit
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 mt-1">
+            <span className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs font-bold font-mono">
+              Dr: {formatINR(pageTotals.debit)}
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold font-mono">
+              Cr: {formatINR(pageTotals.credit)}
+            </span>
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+            Current page summary
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Pagination
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+              </svg>
+            </span>
+          </div>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">
+            Page {apiResponse.meta.page} <span className="text-sm font-medium text-gray-400">/ {apiResponse.meta.totalPages || 1}</span>
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            Showing {apiResponse.data.length} of {apiResponse.meta.total} entries
+          </p>
+        </div>
+      </div>
+
+      {/* Main Card */}
+      <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs space-y-5">
+        {/* Toolbar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            <svg
+              className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={handleSearchChange}
+              placeholder="Search by User ID, Payment Type..."
+              className="w-full pl-10 pr-8 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/60 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900/20 dark:focus:ring-white/20 focus:border-gray-900 dark:focus:border-white transition-all"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => updateUrlParams("", 1)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-sm font-bold"
+                title="Clear search"
+              >
+                ×
+              </button>
             )}
           </div>
-          
-          {/* Card Body */}
-          <div className="p-4 sm:p-6">
-            <AccountLedgerTable ledgers={apiResponse.data} error={error} />
-            
-            {apiResponse.meta.total > 0 && (
-              <div className="mt-4">
-                <Pagination
-                  currentPage={Number(apiResponse.meta.page)}
-                  totalPages={Number(apiResponse.meta.totalPages)}
-                  onPageChange={handlePageChange}
-                />
-              </div>
-            )}
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => loadData(currentPage, searchQuery)}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm font-medium transition-colors disabled:opacity-50"
+            >
+              <svg className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Refresh
+            </button>
+
+            <button
+              onClick={() => setIsEmailModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 bg-gray-900 text-white hover:bg-black dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100 px-5 py-2.5 rounded-xl text-sm font-semibold shadow-md shadow-gray-900/15 transition-all active:scale-95 whitespace-nowrap"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              Send Email Report
+            </button>
           </div>
         </div>
+
+        {/* Success Message */}
+        {emailSuccess && (
+          <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center gap-2">
+            <svg className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+            <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{emailSuccess}</p>
+          </div>
+        )}
+
+        {/* Table with Skeleton / Loading Overlay */}
+        {isLoading && apiResponse.data.length === 0 ? (
+          <TableSkeleton rows={6} columns={6} label="Loading ledger entries..." />
+        ) : (
+          <div className="relative">
+            {isLoading && (
+              <div className="absolute inset-0 bg-white/60 dark:bg-gray-900/60 z-10 flex items-center justify-center rounded-2xl backdrop-blur-[1px]">
+                <div className="flex flex-col items-center gap-2">
+                  <svg className="animate-spin h-7 w-7 text-gray-900" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                  <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                    Loading ledger entries...
+                  </span>
+                </div>
+              </div>
+            )}
+            <AccountLedgerTable ledgers={apiResponse.data} error={error} />
+          </div>
+        )}
+
+        {apiResponse.meta.total > 0 && (
+          <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-800">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Showing page <span className="font-semibold text-gray-700 dark:text-gray-200">{apiResponse.meta.page}</span> of{" "}
+              <span className="font-semibold text-gray-700 dark:text-gray-200">{apiResponse.meta.totalPages}</span> ({apiResponse.meta.total} total entries)
+            </p>
+            <Pagination
+              currentPage={Number(apiResponse.meta.page)}
+              totalPages={Number(apiResponse.meta.totalPages)}
+              onPageChange={handlePageChange}
+            />
+          </div>
+        )}
       </div>
 
       {/* Email Modal */}

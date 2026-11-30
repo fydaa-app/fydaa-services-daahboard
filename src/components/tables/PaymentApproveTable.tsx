@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import {
   Table,
   TableBody,
@@ -317,115 +318,172 @@ export default function PaymentApproveTable({ payments, error, onRefresh, onLedg
   const dialogContent = getDialogContent();
 
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
+    <div className="overflow-hidden rounded-2xl border border-gray-200/80 bg-white dark:border-gray-800 dark:bg-gray-900 shadow-xs">
       <div className="max-w-full overflow-x-auto">
-        <div className="min-w-[1102px]">
-          {error && <p className="text-red-500 p-4">{error}</p>}
+        <div className="min-w-[1150px]">
+          {error && (
+            <div className="p-6 text-center bg-red-50 dark:bg-red-900/10 border-b border-red-100 dark:border-red-900/20">
+              <p className="text-red-600 dark:text-red-400 text-sm font-medium">{error}</p>
+            </div>
+          )}
           {!error && payments.length > 0 ? (
             <Table>
-              <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]">
+              <TableHeader className="bg-slate-50/80 dark:bg-gray-800/60 border-b border-gray-100 dark:border-gray-800">
                 <TableRow>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-5 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     User Details
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Mobile
-                  </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Balance
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Emandate Status
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
+                    Emandate
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Emandate Amount
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
+                    Limit
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Date
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
+                    Date & Ledger
                   </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Ledger ID
-                  </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
-                    Actions
-                  </TableCell>
-                  <TableCell isHeader className="px-5 py-3 font-bold text-gray-900 text-start text-theme-xs dark:text-gray-400">
+                  <TableCell isHeader className="px-4 py-3.5 font-semibold text-slate-600 text-start text-xs uppercase tracking-wider dark:text-gray-400">
                     Remark
+                  </TableCell>
+                  <TableCell isHeader className="px-5 py-3.5 font-semibold text-slate-600 text-end text-xs uppercase tracking-wider dark:text-gray-400">
+                    Actions
                   </TableCell>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
+              <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {payments.map((payment) => {
                   const balanceStatus = getBalanceStatus(payment.balance);
-                  
+                  const fullName = `${payment.firstName || ""} ${payment.lastName || ""}`.trim() || "Unknown User";
+                  const initials = fullName
+                    .split(" ")
+                    .filter(Boolean)
+                    .map((n) => n[0]?.toUpperCase())
+                    .slice(0, 2)
+                    .join("");
+
                   return (
-                    <TableRow key={payment.ledgerId}>
-                      <TableCell className="px-5 py-4 sm:px-6 text-start">
+                    <TableRow
+                      key={payment.ledgerId}
+                      className="hover:bg-slate-50/70 dark:hover:bg-gray-800/50 transition-colors"
+                    >
+                      <TableCell className="px-5 py-4 text-start">
                         <div className="flex items-center gap-3">
-                          <div>
-                            <span className="block font-medium text-gray-800 text-theme-sm dark:text-white/90">
-                              {payment.firstName} {payment.lastName}
+                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gray-100 to-blue-50 dark:from-gray-900/60 dark:to-blue-950/40 border border-gray-200 dark:border-gray-700 flex items-center justify-center shrink-0">
+                            <span className="text-xs font-bold text-gray-900 dark:text-gray-200">
+                              {initials}
                             </span>
-                            <span className="block text-gray-500 text-xs mt-1">
-                              User ID: {payment.userId}
-                            </span>
+                          </div>
+                          <div className="min-w-0">
+                            <Link
+                              href={`/user/${payment.userId}`}
+                              className="block font-semibold text-gray-900 text-sm dark:text-white hover:text-gray-900 dark:hover:text-white transition-colors truncate max-w-[180px]"
+                              title={fullName}
+                            >
+                              {fullName}
+                            </Link>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 dark:bg-gray-800 text-slate-500 dark:text-gray-400 text-[11px] font-mono">
+                                ID #{payment.userId}
+                              </span>
+                              {payment.mobile && (
+                                <span className="text-[11px] text-gray-500 dark:text-gray-400 font-mono">
+                                  {payment.mobile}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                        {payment.mobile}
-                      </TableCell>
+
                       <TableCell className="px-4 py-3 text-start">
-                        <span className={`font-medium ${balanceStatus.isNegative ? 'text-red-600 dark:text-red-400' : balanceStatus.isPositive ? 'text-green-600 dark:text-green-400' : 'text-gray-600 dark:text-gray-400'}`}>
-                          {balanceStatus.isNegative ? '-' : ''}
+                        <span
+                          className={`inline-flex items-center px-2.5 py-1 rounded-lg font-mono text-sm font-semibold border ${
+                            balanceStatus.isNegative
+                              ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/70 dark:border-rose-900/50"
+                              : balanceStatus.isPositive
+                              ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-900/50"
+                              : "bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700"
+                          }`}
+                        >
+                          {balanceStatus.isNegative ? "-" : ""}
                           {formatCurrency(payment.balance)}
                         </span>
                       </TableCell>
+
                       <TableCell className="px-4 py-3 text-start">
                         <Badge color={payment.emandate_status === 1 ? "success" : "error"}>
                           {payment.emandate_status === 1 ? "Active" : "Inactive"}
                         </Badge>
                       </TableCell>
+
                       <TableCell className="px-4 py-3 text-start">
-                        <span className="font-medium text-gray-900 dark:text-white">
+                        <span className="font-mono text-sm font-semibold text-gray-900 dark:text-gray-100">
                           {formatCurrency(String(getEmandateAmount(payment)))}
                         </span>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-500 text-theme-sm dark:text-gray-400">
-                        {new Date(payment.date).toLocaleString()}
-                      </TableCell>
-                      <TableCell className="px-4 py-3 text-start">
+
+                      <TableCell className="px-4 py-3 text-start whitespace-nowrap">
+                        <span className="block text-xs text-gray-500 dark:text-gray-400">
+                          {new Date(payment.date).toLocaleString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
                         <button
                           onClick={() => handleLedgerClick(payment)}
-                          className="text-blue-600 hover:text-blue-800 hover:underline font-medium text-theme-sm dark:text-blue-400 dark:hover:text-blue-300 transition-colors duration-200"
-                          title={`View ledger details for ${payment.firstName} ${payment.lastName} (User ID: ${payment.userId})`}
+                          className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 text-xs font-mono font-semibold transition-colors"
+                          title={`View ledger details for ${fullName} (User ID: ${payment.userId})`}
                         >
                           #{payment.ledgerId}
                         </button>
                       </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex gap-2">                       
-                          <button
-                            onClick={() => handlePaymentAction(payment.ledgerId, 'approve')}
-                            disabled={isProcessing === payment.ledgerId || payment.emandate_status !== 1}
-                            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-sm font-medium text-green-600 shadow-theme-xs hover:bg-gray-50 hover:text-green-800 dark:border-gray-700 dark:bg-gray-800 dark:text-green-400 dark:hover:bg-white/[0.03] dark:hover:text-green-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                            aria-label={`Approve payment for ${payment.firstName} ${payment.lastName}`}
-                            title={payment.emandate_status !== 1 ? 'Cannot approve: Emandate status is inactive' : `Approve payment for ${payment.firstName} ${payment.lastName}`}
-                          >
-                            {isProcessing === payment.ledgerId && actionType === 'approve' ? 'Approving...' : 'Approve'}
-                          </button>
-                          <button
-                            onClick={() => handlePaymentAction(payment.ledgerId, 'disapprove')}
-                            disabled={isProcessing === payment.ledgerId}
-                            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-sm font-medium text-red-600 shadow-theme-xs hover:bg-gray-50 hover:text-red-800 dark:border-gray-700 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-white/[0.03] dark:hover:text-red-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                            aria-label={`Disapprove payment for ${payment.firstName} ${payment.lastName}`}
-                          >
-                            {isProcessing === payment.ledgerId && actionType === 'disapprove' ? 'Disapproving...' : 'Disapprove'}
-                          </button>
-                        </div>                     
+
+                      <TableCell className="px-4 py-3 text-gray-600 text-xs dark:text-gray-400 max-w-[180px]">
+                        <span className="line-clamp-2" title={payment.remark || ""}>
+                          {payment.remark || "—"}
+                        </span>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-gray-600 text-theme-sm dark:text-gray-400 max-w-[180px]">
-                        {payment.remark ?? '—'}
+
+                      <TableCell className="px-5 py-3 text-end">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => handlePaymentAction(payment.ledgerId, "approve")}
+                            disabled={isProcessing === payment.ledgerId || payment.emandate_status !== 1}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200/90 dark:border-emerald-900/60 bg-emerald-50/80 dark:bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 dark:hover:bg-emerald-600 dark:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                            aria-label={`Approve payment for ${fullName}`}
+                            title={
+                              payment.emandate_status !== 1
+                                ? "Cannot approve: Emandate status is inactive"
+                                : `Approve payment for ${fullName}`
+                            }
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            {isProcessing === payment.ledgerId && actionType === "approve"
+                              ? "Approving..."
+                              : "Approve"}
+                          </button>
+                          <button
+                            onClick={() => handlePaymentAction(payment.ledgerId, "disapprove")}
+                            disabled={isProcessing === payment.ledgerId}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200/90 dark:border-rose-900/60 bg-rose-50/80 dark:bg-rose-950/40 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white hover:border-rose-600 dark:hover:bg-rose-600 dark:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                            aria-label={`Disapprove payment for ${fullName}`}
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                            {isProcessing === payment.ledgerId && actionType === "disapprove"
+                              ? "Disapproving..."
+                              : "Disapprove"}
+                          </button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -434,9 +492,19 @@ export default function PaymentApproveTable({ payments, error, onRefresh, onLedg
             </Table>
           ) : (
             !error && (
-              <div className="m-4 p-4 text-center">
-                <p className="text-gray-500">No payments found.</p>
-              </div>             
+              <div className="flex flex-col items-center justify-center py-16 px-6 text-center bg-slate-50/30 dark:bg-gray-800/20">
+                <div className="h-14 w-14 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-2xl flex items-center justify-center mb-4">
+                  <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1">
+                  No Pending Approvals
+                </h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400 max-w-xs">
+                  All negative-balance payment approvals are clear or no records match your search.
+                </p>
+              </div>
             )
           )}
         </div>

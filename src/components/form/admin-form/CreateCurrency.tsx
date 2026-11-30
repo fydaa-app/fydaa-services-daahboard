@@ -135,7 +135,7 @@ export default function CreateCurrency({ isOpen, onClose }: CreateCurrencyProps)
             <button
               disabled={isLoading}
               type="submit"
-              className="px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl hover:from-blue-700 hover:to-indigo-700 shadow-lg shadow-blue-500/25 disabled:opacity-50 transition-all active:scale-95 flex items-center gap-2"
+              className="px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-gray-800 rounded-xl hover:from-blue-700 hover:to-gray-700 shadow-lg shadow-blue-500/25 disabled:opacity-50 transition-all active:scale-95 flex items-center gap-2"
             >
               {isLoading ? (
                 <>

@@ -163,7 +163,7 @@ export default function PendingActionsPage() {
         {/* Summary Cards */}
         <div className="grid grid-cols-4 gap-4">
           {[
-            { label: "Total Users",  value: users.length,   color: "text-indigo-600", bg: "bg-indigo-50",  icon: "👥" },
+            { label: "Total Users",  value: users.length,   color: "text-gray-900", bg: "bg-gray-100",  icon: "👥" },
             { label: "Sell Pending", value: totalSell,       color: "text-red-600",    bg: "bg-red-50",     icon: "📉" },
             { label: "Fix Required", value: totalFix,        color: "text-orange-600", bg: "bg-orange-50",  icon: "🔧" },
             { label: "Incomplete",   value: totalIncomplete, color: "text-yellow-600", bg: "bg-yellow-50",  icon: "⚠️" },

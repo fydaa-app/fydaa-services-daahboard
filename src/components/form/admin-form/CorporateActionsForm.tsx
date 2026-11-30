@@ -378,250 +378,396 @@ export default function CorporateActionsForm() {
   };
 
   if (isLoadingStocks) {
-    return <div className="p-6">Loading stocks...</div>;
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 animate-pulse">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 h-28">
+              <div className="h-3 w-24 rounded bg-slate-200 dark:bg-gray-800 mb-4" />
+              <div className="h-7 w-20 rounded bg-slate-200 dark:bg-gray-800" />
+            </div>
+          ))}
+        </div>
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 space-y-5 animate-pulse">
+          <div className="h-6 w-48 rounded bg-slate-200 dark:bg-gray-800" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="h-11 rounded-xl bg-slate-100 dark:bg-gray-800 sm:col-span-2" />
+            <div className="h-11 rounded-xl bg-slate-100 dark:bg-gray-800" />
+            <div className="h-11 rounded-xl bg-slate-100 dark:bg-gray-800" />
+            <div className="h-11 rounded-xl bg-slate-100 dark:bg-gray-800" />
+            <div className="h-11 rounded-xl bg-slate-100 dark:bg-gray-800" />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const showDemergerFields = formData.actionType === 'DEMERGER_NEW_STOCK';
 
+  const inputClass =
+    "w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800/70 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900/20 dark:focus:ring-white/20 focus:border-gray-900 dark:focus:border-white transition-all";
+  const labelClass =
+    "block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2";
+
   return (
-    <div className="p-6 bg-white dark:bg-gray-900 rounded-lg shadow">
-      <h2 className="text-2xl font-bold mb-6">Corporate Actions</h2>
-      
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        {/* Stock Selection */}
-        <div className="col-span-full">
-          <label className="block text-sm font-medium mb-2">Select Stock *</label>
-          <select
-            name="stockId"
-            value={formData.stockId}
-            onChange={handleStockChange}
-            className="w-full px-4 py-2 border rounded-lg dark:bg-gray-800 dark:border-gray-700"
-            required
-          >
-            <option value="">Select a stock</option>
-            {stockOptions.map((stock) => (
-              <option key={stock.value} value={stock.value}>
-                {stock.label} ({stock.sector}) - ₹{stock.currentPrice}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Stock Details */}
-        {selectedStock && (
-          <div className="col-span-full">
-            <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="font-semibold">Sector:</span> {selectedStock.sector}
-                </div>
-                <div>
-                  <span className="font-semibold">Cap Type:</span> {selectedStock.capType}
-                </div>
-                <div>
-                  <span className="font-semibold">Stock Type:</span> {selectedStock.stockType}
-                </div>
-                <div>
-                  <span className="font-semibold">Current Price:</span> ₹{selectedStock.currentPrice}
-                </div>
-              </div>
-            </div>
-            
-            {/* View History Button */}
-            {historyData && (
-              <button
-                onClick={() => setShowHistoryModal(true)}
-                className="mt-3 w-full px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center justify-center gap-2"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-                </svg>
-                View Corporate Action History
-              </button>
-            )}
+    <div className="space-y-6">
+      {/* KPI Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Available Stocks
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 17l6-6 4 4 8-8" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 7h4v4" />
+              </svg>
+            </span>
           </div>
-        )}
-
-        {/* Action Type */}
-        <div className="col-span-full">
-          <label className="block text-sm font-medium mb-2">Action Type *</label>
-          <select
-            name="actionType"
-            value={formData.actionType}
-            onChange={handleChange}
-            className="w-full px-4 py-2 border rounded-lg dark:bg-gray-800 dark:border-gray-700"
-            required
-          >
-            <option value="">Select action type</option>
-            <option value="BONUS">Bonus</option>
-            <option value="SPLIT">Split</option>
-            <option value="DEMERGER">Demerger (Price Adjustment)</option>
-            <option value="DEMERGER_NEW_STOCK">Demerger (New Stock)</option>
-          </select>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">{stockOptions.length}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Stocks eligible for actions</p>
         </div>
 
-        {/* Ratio */}
-        <div className="col-span-full">
-          <label className="block text-sm font-medium mb-2">Ratio * (e.g., 1:1, 1:2)</label>
-          <input
-            name="ratio"
-            type="text"
-            placeholder="Enter ratio (e.g., 1:1)"
-            value={formData.ratio}
-            onChange={handleChange}
-            className="w-full px-4 py-2 border rounded-lg dark:bg-gray-800 dark:border-gray-700"
-            required
-          />
-          <p className="mt-1 text-xs text-gray-500">
-            {formData.actionType === "BONUS" && "1:1 means 1 bonus share for every 1 share held"}
-            {formData.actionType === "SPLIT" && "1:2 means 1 share becomes 2 shares"}
-            {formData.actionType === "DEMERGER" && "1:1 means price will be divided by 2 (halved)"}
-            {formData.actionType === "DEMERGER_NEW_STOCK" && "Same quantity of new stock will be issued"}
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Selected Stock
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <p className="text-xl font-bold text-gray-900 dark:text-white truncate">
+            {selectedStock ? selectedStock.label : "None selected"}
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            {selectedStock ? `CMP: ₹${selectedStock.currentPrice} • ${selectedStock.sector || "N/A"}` : "Choose a stock below"}
           </p>
         </div>
 
-        {/* Demerger New Stock Fields */}
-        {showDemergerFields && (
-          <>
-            <div className="col-span-full">
-              <label className="block text-sm font-medium mb-2">Select New Stock (Demerged Stock) *</label>
-              <select
-                name="newStockId"
-                value={formData.newStockId}
-                onChange={handleNewStockChange}
-                className="w-full px-4 py-2 border rounded-lg dark:bg-gray-800 dark:border-gray-700"
-                required
-              >
-                <option value="">Select demerged stock</option>
-                {stockOptions.map((stock) => (
-                  <option key={stock.value} value={stock.value}>
-                    {stock.label} ({stock.sector}) - ₹{stock.currentPrice}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Past Actions
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">
+            {selectedStock ? (isLoadingHistory ? "..." : (historyData?.data.totalActions ?? 0)) : "—"}
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            {selectedStock ? "Recorded for selected stock" : "Select stock to view history"}
+          </p>
+        </div>
+      </div>
 
+      {/* Main Corporate Action Card */}
+      <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 sm:p-6 shadow-xs space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100 dark:border-gray-800">
+          <div>
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white">Configure Corporate Action</h2>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              Apply bonus, split, or demerger adjustments and preview user holding impact before execution.
+            </p>
+          </div>
+          {selectedStock && historyData && (
+            <button
+              type="button"
+              onClick={() => setShowHistoryModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100 text-xs font-semibold transition-colors shrink-0"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+              </svg>
+              View History ({historyData.data.totalActions})
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          {/* Stock Selection */}
+          <div className="col-span-full">
+            <label className={labelClass}>Select Stock *</label>
+            <select
+              name="stockId"
+              value={formData.stockId}
+              onChange={handleStockChange}
+              className={inputClass}
+              required
+            >
+              <option value="">Select a stock</option>
+              {stockOptions.map((stock) => (
+                <option key={stock.value} value={stock.value}>
+                  {stock.label} ({stock.sector}) - ₹{stock.currentPrice}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Stock Details */}
+          {selectedStock && (
             <div className="col-span-full">
-              <label className="block text-sm font-medium mb-2">Cost Price (Purchase Price) *</label>
-              <input
-                name="costPrice"
-                type="number"
-                step="0.01"
-                placeholder="Enter cost price"
-                value={formData.costPrice}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border rounded-lg dark:bg-gray-800 dark:border-gray-700"
-                required
-              />
-            </div>
-            {selectedNewStock && (
-              <div className="col-span-full p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="font-semibold">Sector:</span> {selectedNewStock.sector}
-                  </div>
-                  <div>
-                    <span className="font-semibold">Cap Type:</span> {selectedNewStock.capType}
-                  </div>
-                  <div>
-                    <span className="font-semibold">Stock Type:</span> {selectedNewStock.stockType}
-                  </div>
-                  <div>
-                    <span className="font-semibold">Current Price:</span> ₹{selectedNewStock.currentPrice}
-                  </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-xl border border-gray-200/80 dark:border-gray-800 bg-slate-50/80 dark:bg-gray-800/50">
+                <div>
+                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-400">Sector</span>
+                  <span className="text-sm font-semibold text-gray-900 dark:text-white">{selectedStock.sector || "N/A"}</span>
+                </div>
+                <div>
+                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-400">Cap Type</span>
+                  <span className="text-sm font-semibold text-gray-900 dark:text-white">{selectedStock.capType || "N/A"}</span>
+                </div>
+                <div>
+                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-400">Stock Type</span>
+                  <span className="text-sm font-semibold text-gray-900 dark:text-white">{selectedStock.stockType || "N/A"}</span>
+                </div>
+                <div>
+                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-400">Current Price</span>
+                  <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">₹{selectedStock.currentPrice}</span>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Action Type */}
+          <div>
+            <label className={labelClass}>Action Type *</label>
+            <select
+              name="actionType"
+              value={formData.actionType}
+              onChange={handleChange}
+              className={inputClass}
+              required
+            >
+              <option value="">Select action type</option>
+              <option value="BONUS">Bonus</option>
+              <option value="SPLIT">Split</option>
+              <option value="DEMERGER">Demerger (Price Adjustment)</option>
+              <option value="DEMERGER_NEW_STOCK">Demerger (New Stock)</option>
+            </select>
+          </div>
+
+          {/* Ratio */}
+          <div>
+            <label className={labelClass}>Ratio * (e.g., 1:1, 1:2)</label>
+            <input
+              name="ratio"
+              type="text"
+              placeholder="Enter ratio (e.g., 1:1)"
+              value={formData.ratio}
+              onChange={handleChange}
+              className={inputClass}
+              required
+            />
+            {formData.actionType && (
+              <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                {formData.actionType === "BONUS" && "1:1 means 1 bonus share for every 1 share held"}
+                {formData.actionType === "SPLIT" && "1:2 means 1 share becomes 2 shares"}
+                {formData.actionType === "DEMERGER" && "1:1 means price will be divided by 2 (halved)"}
+                {formData.actionType === "DEMERGER_NEW_STOCK" && "Same quantity of new stock will be issued"}
+              </p>
             )}
-          </>
-        )}
+          </div>
 
-        {/* Action Date */}
-        <div className="col-span-full">
-          <label className="block text-sm font-medium mb-2">Action Date * (Record Date)</label>
-          <input
-            name="actionDate"
-            type="date"
-            value={formData.actionDate}
-            onChange={handleChange}
-            className="w-full px-4 py-2 border rounded-lg dark:bg-gray-800 dark:border-gray-700"
-            required
-            max={new Date().toISOString().split('T')[0]}
-          />
-        </div>
+          {/* Demerger New Stock Fields */}
+          {showDemergerFields && (
+            <>
+              <div>
+                <label className={labelClass}>New Stock (Demerged Stock) *</label>
+                <select
+                  name="newStockId"
+                  value={formData.newStockId}
+                  onChange={handleNewStockChange}
+                  className={inputClass}
+                  required
+                >
+                  <option value="">Select demerged stock</option>
+                  {stockOptions.map((stock) => (
+                    <option key={stock.value} value={stock.value}>
+                      {stock.label} ({stock.sector}) - ₹{stock.currentPrice}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-        {/* Remarks */}
-        <div className="col-span-full">
-          <label className="block text-sm font-medium mb-2">Remarks</label>
-          <input
-            name="remarks"
-            type="text"
-            placeholder="Enter remarks (optional)"
-            value={formData.remarks}
-            onChange={handleChange}
-            className="w-full px-4 py-2 border rounded-lg dark:bg-gray-800 dark:border-gray-700"
-          />
-        </div>
+              <div>
+                <label className={labelClass}>Cost Price (Purchase Price) *</label>
+                <input
+                  name="costPrice"
+                  type="number"
+                  step="0.01"
+                  placeholder="Enter cost price"
+                  value={formData.costPrice}
+                  onChange={handleChange}
+                  className={inputClass}
+                  required
+                />
+              </div>
 
-        {/* Preview Button */}
-        <div className="col-span-full">
-          <button
-            className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
-            onClick={handlePreview}
-            disabled={isLoading}
-          >
-            {isLoading ? "Loading..." : "Preview Impact"}
-          </button>
+              {selectedNewStock && (
+                <div className="col-span-full grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-xl border border-gray-200/80 dark:border-gray-800 bg-slate-50/80 dark:bg-gray-800/50">
+                  <div>
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-400">New Sector</span>
+                    <span className="text-sm font-semibold text-gray-900 dark:text-white">{selectedNewStock.sector || "N/A"}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-400">Cap Type</span>
+                    <span className="text-sm font-semibold text-gray-900 dark:text-white">{selectedNewStock.capType || "N/A"}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-400">Stock Type</span>
+                    <span className="text-sm font-semibold text-gray-900 dark:text-white">{selectedNewStock.stockType || "N/A"}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-400">Current Price</span>
+                    <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">₹{selectedNewStock.currentPrice}</span>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Action Date */}
+          <div>
+            <label className={labelClass}>Action Date * (Record Date)</label>
+            <input
+              name="actionDate"
+              type="date"
+              value={formData.actionDate}
+              onChange={handleChange}
+              className={inputClass}
+              required
+              max={new Date().toISOString().split('T')[0]}
+            />
+          </div>
+
+          {/* Remarks */}
+          <div>
+            <label className={labelClass}>Remarks</label>
+            <input
+              name="remarks"
+              type="text"
+              placeholder="Enter remarks (optional)"
+              value={formData.remarks}
+              onChange={handleChange}
+              className={inputClass}
+            />
+          </div>
+
+          {/* Preview Button */}
+          <div className="col-span-full pt-1">
+            <button
+              type="button"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-gray-900 hover:bg-black text-white dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100 rounded-xl text-sm font-semibold shadow-sm shadow-gray-900/15 disabled:opacity-50 transition-all"
+              onClick={handlePreview}
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <>
+                  <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                  Generating Preview...
+                </>
+              ) : (
+                <>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  Preview Impact
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Preview Section */}
       {showPreview && previewData && (
-        <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900 rounded-lg">
-          <h3 className="text-lg font-semibold mb-4">Preview Results</h3>
-          <div className="mb-4 text-sm space-y-1">
-            <p><span className="font-semibold">Stock:</span> {previewData.data.stockName}</p>
-            <p><span className="font-semibold">Action:</span> {previewData.data.actionType}</p>
-            <p><span className="font-semibold">Ratio:</span> {previewData.data.ratio}</p>
-            <p><span className="font-semibold">Total Users Affected:</span> {previewData.data.totalUsersAffected}</p>
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 sm:p-6 shadow-xs space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100 dark:border-gray-800">
+            <div>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white">Preview Results</h3>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                Showing up to first 10 impacted holdings before applying changes.
+              </p>
+            </div>
+            <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${getActionTypeBadgeColor(previewData.data.actionType)}`}>
+              {getActionTypeLabel(previewData.data.actionType)}
+            </span>
           </div>
 
-          <div className="overflow-x-auto mb-4">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-              <thead className="bg-gray-100 dark:bg-gray-800">
-                <tr>
-                  <th className="px-4 py-2 text-left text-xs">User ID</th>
-                  <th className="px-4 py-2 text-left text-xs">Current Holding</th>
-                  <th className="px-4 py-2 text-left text-xs">Additional Qty</th>
-                  <th className="px-4 py-2 text-left text-xs">New Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {previewData.data.preview.slice(0, 10).map((item, index) => (
-                  <tr key={index}>
-                    <td className="px-4 py-2 text-sm">{item.userId}</td>
-                    <td className="px-4 py-2 text-sm">{item.currentHolding}</td>
-                    <td className="px-4 py-2 text-sm">{item.additionalQty}</td>
-                    <td className="px-4 py-2 text-sm font-semibold">{item.newTotalQty}</td>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-400">Stock</span>
+              <span className="text-sm font-bold text-gray-900 dark:text-white">{previewData.data.stockName}</span>
+            </div>
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-400">Action</span>
+              <span className="text-sm font-bold text-gray-900 dark:text-white">{previewData.data.actionType}</span>
+            </div>
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-400">Ratio</span>
+              <span className="text-sm font-bold text-gray-900 dark:text-white">{previewData.data.ratio}</span>
+            </div>
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-400">Users Affected</span>
+              <span className="text-sm font-bold text-gray-900 dark:text-white">{previewData.data.totalUsersAffected}</span>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
+                <thead className="bg-slate-50 dark:bg-gray-800/80">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">User ID</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Current Holding</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Additional Qty</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">New Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800 bg-white dark:bg-gray-900">
+                  {previewData.data.preview.slice(0, 10).map((item, index) => (
+                    <tr key={index} className="hover:bg-slate-50/70 dark:hover:bg-gray-800/40 transition-colors">
+                      <td className="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white tabular-nums">#{item.userId}</td>
+                      <td className="px-4 py-3 text-sm text-right text-gray-600 dark:text-gray-300 tabular-nums">{item.currentHolding}</td>
+                      <td className="px-4 py-3 text-sm text-right font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        {item.additionalQty !== undefined ? `+${item.additionalQty}` : "—"}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-right font-bold text-gray-900 dark:text-white tabular-nums">{item.newTotalQty}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          <button
-            className="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
-            onClick={handleSubmit}
-            disabled={isLoading}
-          >
-            {isLoading ? "Processing..." : "Apply Corporate Action"}
-          </button>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-sm shadow-emerald-600/20 disabled:opacity-50 transition-all"
+              onClick={handleSubmit}
+              disabled={isLoading}
+            >
+              {isLoading ? "Processing..." : "Apply Corporate Action"}
+            </button>
+          </div>
         </div>
       )}
 
       {/* History Modal */}
       {showHistoryModal && historyData && (
-        <div className="fixed inset-0 bg-black-opacity flex items-center justify-center p-4 z-99999">
-          <div className="bg-white dark:bg-gray-900 rounded-lg shadow-xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-99999">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
             {/* Modal Header */}
             <div className="flex items-center justify-between p-6 border-b dark:border-gray-700">
               <div>
@@ -645,7 +791,7 @@ export default function CorporateActionsForm() {
               {isLoadingHistory ? (
                 <div className="flex items-center justify-center py-12">
                   <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 dark:border-white mx-auto"></div>
                     <p className="mt-4 text-gray-600 dark:text-gray-400">Loading history...</p>
                   </div>
                 </div>
@@ -662,12 +808,12 @@ export default function CorporateActionsForm() {
                 <>
                   {/* Latest Action Highlight */}
                   {historyData.data.latestAction && (
-                    <div className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900 rounded-lg border-2 border-indigo-300">
+                    <div className="mb-6 p-4 bg-gray-100 dark:bg-gray-800 rounded-lg border-2 border-gray-200">
                       <div className="flex items-center gap-2 mb-3">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-indigo-600 dark:text-indigo-400" viewBox="0 0 20 20" fill="currentColor">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-900 dark:text-gray-100" viewBox="0 0 20 20" fill="currentColor">
                           <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                         </svg>
-                        <p className="text-sm text-indigo-600 dark:text-indigo-400 font-semibold">
+                        <p className="text-sm text-gray-900 dark:text-gray-100 font-semibold">
                           LATEST ACTION
                         </p>
                       </div>
@@ -700,7 +846,7 @@ export default function CorporateActionsForm() {
                   <div className="mb-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium">Total Corporate Actions</span>
-                      <span className="text-lg font-bold text-indigo-600 dark:text-indigo-400">
+                      <span className="text-lg font-bold text-gray-900 dark:text-gray-100">
                         {historyData.data.totalActions}
                       </span>
                     </div>

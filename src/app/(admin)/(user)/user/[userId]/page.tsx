@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import ComponentCard from "@/components/common/ComponentCard";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import UserTab, { Transaction } from "@/components/user-detail/UserTab";
 import Cookies from "js-cookie";
@@ -343,89 +342,174 @@ export default function UserDetails({ params }: PageProps) {
     fetchUserData();
   }, [params]);
 
-  if (loading) {
-    return <div>Loading user data...</div>;
-  }
-
-  if (error) {
-    return <div>Error: {error}</div>;
-  }
-
-  if (!userData) {
-    return <div>No user data found</div>;
-  }
-
   const handleBackToList = () => {
     const returnPage = searchParams.get('returnPage') || '1';
     const listType = searchParams.get('listType') || 'userlist';
     const searchQuery = searchParams.get('search') || '';
 
-
     let returnUrl = '';
-    const params = new URLSearchParams();
-    params.set('page', returnPage);
+    const queryParams = new URLSearchParams();
+    queryParams.set('page', returnPage);
     if (searchQuery) {
-      params.set('search', searchQuery);
+      queryParams.set('search', searchQuery);
     }
-
 
     if (listType === 'fydaa') {
-      returnUrl = `/fydaauserlist?${params.toString()}`;
+      returnUrl = `/fydaauserlist?${queryParams.toString()}`;
     } else if (listType === 'savestment') {
-      returnUrl = `/savestmentuserlist?${params.toString()}`;
+      returnUrl = `/savestmentuserlist?${queryParams.toString()}`;
     } else if (listType === 'mapped') {
-      returnUrl = `/mappeduserlist?${params.toString()}`;
+      returnUrl = `/mappeduserlist?${queryParams.toString()}`;
     } else if (listType === 'Unmapped') {
-      returnUrl = `/unmappeduserlist?${params.toString()}`;
+      returnUrl = `/unmappeduserlist?${queryParams.toString()}`;
     } else {
-      returnUrl = `/userlist?${params.toString()}`;
+      returnUrl = `/userlist?${queryParams.toString()}`;
     }
-
 
     router.push(returnUrl);
   };
 
+  if (loading) {
+    return (
+      <div className="space-y-6 animate-pulse">
+        <PageBreadcrumb pageTitle="User Profile" />
+        <div className="h-9 w-40 rounded-xl bg-gray-200 dark:bg-gray-800" />
+        {/* Hero Skeleton */}
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <div className="w-20 h-20 rounded-2xl bg-gray-200 dark:bg-gray-800" />
+              <div className="space-y-2.5">
+                <div className="h-6 w-48 rounded-lg bg-gray-200 dark:bg-gray-800" />
+                <div className="h-4 w-64 rounded-lg bg-gray-200 dark:bg-gray-800" />
+                <div className="flex gap-2">
+                  <div className="h-6 w-20 rounded-full bg-gray-200 dark:bg-gray-800" />
+                  <div className="h-6 w-24 rounded-full bg-gray-200 dark:bg-gray-800" />
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <div className="h-10 w-28 rounded-xl bg-gray-200 dark:bg-gray-800" />
+              <div className="h-10 w-32 rounded-xl bg-gray-200 dark:bg-gray-800" />
+            </div>
+          </div>
+        </div>
+        {/* KPI Skeleton */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-28 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5" />
+          ))}
+        </div>
+        {/* Main Grid Skeleton */}
+        <div className="grid grid-cols-12 gap-6">
+          <div className="col-span-12 xl:col-span-4 h-96 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900" />
+          <div className="col-span-12 xl:col-span-8 h-96 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900" />
+        </div>
+      </div>
+    );
+  }
 
-  return (
-    <div>
-      <PageBreadcrumb pageTitle="User" />
+  if (error) {
+    return (
       <div className="space-y-6">
-        <div className="mb-4">
+        <PageBreadcrumb pageTitle="User Profile" />
+        <div className="rounded-2xl border border-red-200 dark:border-red-900/40 bg-white dark:bg-gray-900 p-8 text-center max-w-lg mx-auto mt-10 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto mb-4">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+            Unable to load user profile
+          </h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">{error}</p>
+          <div className="flex items-center justify-center gap-3">
+            <button
+              onClick={handleBackToList}
+              className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+            >
+              Back to User List
+            </button>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 rounded-xl bg-gray-900 hover:bg-black text-white dark:bg-white dark:hover:bg-gray-100 dark:text-gray-900 text-sm font-medium transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!userData) {
+    return (
+      <div className="space-y-6">
+        <PageBreadcrumb pageTitle="User Profile" />
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-10 text-center max-w-lg mx-auto mt-10">
+          <p className="text-gray-600 dark:text-gray-400 mb-4">No user data found</p>
           <button
             onClick={handleBackToList}
-            className="flex items-center text-blue-600 hover:text-blue-800"
+            className="px-4 py-2 rounded-xl bg-gray-900 hover:bg-black text-white dark:bg-white dark:hover:bg-gray-100 dark:text-gray-900 text-sm font-medium transition-colors"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-5 w-5 mr-2"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fillRule="evenodd"
-                d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"
-                clipRule="evenodd"
-              />
-            </svg>
             Back to User List
           </button>
         </div>
-        <ComponentCard title="User Details">
-          <UserTab
-            userDetails={userData.userDetails}
-            portfolioDetails={userData.portfolioDetails}
-            mutualFundDetails={userData.mutualFundDetails}
-            transactions={userData.userTransactionDetails as Transaction[]}
-            subscriptions={userData.userSubscriptionDetails}
-            stockOrders={userData.stockOrders}
-            referralDetails={userData.referralDetails}
-            advisor={userData.advisor}
-            relationshipManager={userData.relationshipManager}
-            transactionsMF={userData.transactionsMF}
-            onDeactivateSuccess={handleBackToList}
-          />
-        </ComponentCard>
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="User Profile" />
+
+      {/* Top Navigation Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          onClick={handleBackToList}
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 shadow-xs transition-all"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-4 w-4 text-gray-500"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+          >
+            <path
+              fillRule="evenodd"
+              d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"
+              clipRule="evenodd"
+            />
+          </svg>
+          Back to User List
+        </button>
+
+        <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+          <span className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 font-mono font-semibold text-gray-700 dark:text-gray-300">
+            ID #{userData.userDetails.id}
+          </span>
+          {userData.userDetails.fromApp && (
+            <span className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-200 font-medium capitalize">
+              {userData.userDetails.fromApp}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Main Profile Dashboard */}
+      <UserTab
+        userDetails={userData.userDetails}
+        portfolioDetails={userData.portfolioDetails}
+        mutualFundDetails={userData.mutualFundDetails}
+        transactions={userData.userTransactionDetails as Transaction[]}
+        subscriptions={userData.userSubscriptionDetails}
+        stockOrders={userData.stockOrders}
+        referralDetails={userData.referralDetails}
+        advisor={userData.advisor}
+        relationshipManager={userData.relationshipManager}
+        transactionsMF={userData.transactionsMF}
+        onDeactivateSuccess={handleBackToList}
+      />
     </div>
   );
 }

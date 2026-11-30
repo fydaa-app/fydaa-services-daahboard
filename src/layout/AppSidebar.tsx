@@ -1,185 +1,327 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { deleteCookie } from "cookies-next";
 import { useSidebar } from "../context/SidebarContext";
-import {
-  GridIcon,
-  PieChartIcon,
-  TableIcon,
-  UserCircleIcon,
-  LeaderboardIcon,
-  SettingIcon,
-  ShoppingCartIcon,
-  CheckCircleIcon,
-  MoneyIcon, 
-  StockIcon, 
-  FundIcon, 
-  DollarLineIcon,
-} from "../icons/index";
+
+type SubItem = {
+  name: string;
+  path: string;
+  pro?: boolean;
+  new?: boolean;
+};
 
 type NavItem = {
   name: string;
   icon: React.ReactNode;
   path?: string;
-  subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
+  subItems?: SubItem[];
 };
 
-const navItems: NavItem[] = [
+type NavSection = {
+  title: string;
+  items: NavItem[];
+};
+
+const iconProps = {
+  className: "w-[18px] h-[18px]",
+  fill: "none",
+  viewBox: "0 0 24 24",
+  stroke: "currentColor",
+  strokeWidth: 1.85,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+};
+
+const navSections: NavSection[] = [
   {
-    icon: <GridIcon />,
-    name: "Dashboard",
-    path: "/",
+    title: "Overview",
+    items: [
+      {
+        name: "Dashboard",
+        path: "/",
+        icon: (
+          <svg {...iconProps}>
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        ),
+      },
+      {
+        name: "Pending Action",
+        path: "/pending-action",
+        icon: (
+          <svg {...iconProps}>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        ),
+      },
+    ],
   },
   {
-    icon: <UserCircleIcon />,
-    name: "Users",
-    path: "/userlist",
-    subItems: [
-      { name: "All Users", path: "/userlist" },
-      { name: "Fydaa Users", path: "/fydaauserlist" },
-      { name: "Savestment Users", path: "/savestmentuserlist" },
-      { name: "Mapped Users", path: "/mappeduserlist" },
-      { name: "Unmapped Users", path: "/unmappeduserlist" },
-      { name: "Old Users", path: "/olduserlist" },  
-      { name: "Filter Users", path: "/filteruserlist" },
-    ]
+    title: "CRM & Users",
+    items: [
+      {
+        name: "Users",
+        path: "/userlist",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 00-3-3.87" />
+            <path d="M16 3.13a4 4 0 010 7.75" />
+          </svg>
+        ),
+        subItems: [
+          { name: "All Users", path: "/userlist" },
+          { name: "Fydaa Users", path: "/fydaauserlist" },
+          { name: "Savestment Users", path: "/savestmentuserlist" },
+          { name: "Mapped Users", path: "/mappeduserlist" },
+          { name: "Unmapped Users", path: "/unmappeduserlist" },
+          { name: "Old Users", path: "/olduserlist" },
+          { name: "Filter Users", path: "/filteruserlist" },
+        ],
+      },
+      {
+        name: "Partners",
+        path: "/partners",
+        icon: (
+          <svg {...iconProps}>
+            <rect x="2" y="7" width="20" height="14" rx="2" />
+            <path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2" />
+            <path d="M2 13h20" />
+          </svg>
+        ),
+      },
+    ],
   },
   {
-    icon: <GridIcon />,
-    name: "Pending Action",
-    path: "/pending-action",
+    title: "Payments & Ledger",
+    items: [
+      {
+        name: "Payments",
+        path: "/payment-list",
+        icon: (
+          <svg {...iconProps}>
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <path d="M2 10h20" />
+            <path d="M6 15h4" />
+          </svg>
+        ),
+      },
+      {
+        name: "Account Ledger",
+        path: "/account-ledger",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
+            <path d="M8 7h8M8 11h6" />
+          </svg>
+        ),
+      },
+      {
+        name: "Payment Approval",
+        path: "/payment-approval",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M9 12l2 2 4-4" />
+            <circle cx="12" cy="12" r="9" />
+          </svg>
+        ),
+      },
+      {
+        name: "Subsequent Payment Approvals",
+        path: "/payment-approval/subsequent-payment",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
+          </svg>
+        ),
+      },
+      {
+        name: "Payouts",
+        path: "/payouts",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M21 12V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h14a2 2 0 002-2v-3" />
+            <path d="M16 12h6m-3-3l3 3-3 3" />
+          </svg>
+        ),
+      },
+    ],
   },
   {
-    icon: <UserCircleIcon />,
-    name: "Partners",
-    path: "/partners",
+    title: "Investments & Products",
+    items: [
+      {
+        name: "Portfolio",
+        path: "/portfolio",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M21.21 15.89A10 10 0 118 2.83" />
+            <path d="M22 12A10 10 0 0012 2v10z" />
+          </svg>
+        ),
+      },
+      {
+        name: "Portfolio New",
+        path: "/portfolio-new",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" />
+            <path d="M12 11v6M9 14h6" />
+          </svg>
+        ),
+      },
+      {
+        name: "Stocks",
+        path: "/stock",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M3 3v18h18" />
+            <path d="M7 14l4-4 3 3 6-6" />
+            <path d="M17 7h3v3" />
+          </svg>
+        ),
+      },
+      {
+        name: "Recommended Stocks",
+        path: "/recommended-stock",
+        icon: (
+          <svg {...iconProps}>
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+        ),
+      },
+      {
+        name: "My Mutual Fund",
+        path: "/my-mutual-fund",
+        icon: (
+          <svg {...iconProps}>
+            <ellipse cx="12" cy="5" rx="8" ry="3" />
+            <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
+            <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
+          </svg>
+        ),
+      },
+      {
+        name: "Mutual Fund",
+        path: "/mutual-fund",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M3 21h18" />
+            <path d="M5 21V7l7-4 7 4v14" />
+            <path d="M9 21v-4h6v4" />
+            <path d="M9 10h.01M15 10h.01M9 14h.01M15 14h.01" />
+          </svg>
+        ),
+      },
+      {
+        name: "Asset Class Templates",
+        path: "/asset-class-templates",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
+          </svg>
+        ),
+      },
+      {
+        name: "Goals",
+        path: "/goal",
+        icon: (
+          <svg {...iconProps}>
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="5" />
+            <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+          </svg>
+        ),
+      },
+    ],
   },
   {
-    icon: <MoneyIcon />,
-    name: "Payments",
-    path: "/payment-list",
-  },
-  {
-    icon: <TableIcon />,
-    name: "Account Ledger",
-    path: "/account-ledger",
-  },
-  {
-    icon: <CheckCircleIcon />,
-    name: "Payment Approval",
-    path: "/payment-approval",
-  },
-  {
-    icon: <CheckCircleIcon />,
-    name: "Subsequent Payment Approvals",
-    path: "/payment-approval/subsequent-payment",
-  },
-  {
-    icon: <MoneyIcon />,
-    name: "Payouts",
-    path: "/payouts",
-  },
-  {
-    icon: <LeaderboardIcon />,
-    name: "Goals",
-    path: "/goal",
-  },
-  {
-    icon: <ShoppingCartIcon />,
-    name: "Packages",
-    path: "/packages",
-  },
-  {
-    icon: <ShoppingCartIcon />,
-    name: "Services",
-    path: "/package-service",
-  },
-  {
-    icon: <StockIcon />,
-    name: "Stocks",
-    path: "/stock",
-  },
-  {
-    icon: <StockIcon />,
-    name: "Recommended Stocks",
-    path: "/recommended-stock",
-  },
-  {
-    icon: <PieChartIcon />,
-    name: "Portfolio",
-    path: "/portfolio",
-  },  
-  {
-    icon: <PieChartIcon />,
-    name: "Portfolio New",
-    path: "/portfolio-new",
-  },  
-  {
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-      </svg>
-    ),
-    name: "PaRRVA Compliance",
-    path: "/parrva-compliance",
-  },
-  {
-    icon: <PieChartIcon />,
-    name: "Asset Class Templates",
-    path: "/asset-class-templates",
-  },
-  {
-    icon: <FundIcon />,
-    name: "My Mutual Fund",
-    path: "/my-mutual-fund",
-  }, 
-  {
-    icon: <FundIcon />,
-    name: "Mutual Fund",
-    path: "/mutual-fund",
-  },
-  {
-    icon: <DollarLineIcon />,
-    name: "Currency",
-    path: "/currency",
-  },
-  {
-    name: "Corporate Actions",
-    icon: <SettingIcon />,
-    path: "/corporate-actions",
-  },
-  {
-    name: "Manual Orders",
-    icon: <SettingIcon />,
-    path: "/manual-orders",
-  },
-  {
-    name: "Settings",
-    icon: <SettingIcon />,
-    path: "/settings",
-  },
-  {
-    name: "Sign Out",
-    icon: (
-      <svg
-        className="w-5 h-5"
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          fillRule="evenodd"
-          clipRule="evenodd"
-          d="M15.1007 19.247C14.6865 19.247 14.3507 18.9112 14.3507 18.497L14.3507 14.245H12.8507V18.497C12.8507 19.7396 13.8581 20.747 15.1007 20.747H18.5007C19.7434 20.747 20.7507 19.7396 20.7507 18.497L20.7507 5.49609C20.7507 4.25345 19.7433 3.24609 18.5007 3.24609H15.1007C13.8581 3.24609 12.8507 4.25345 12.8507 5.49609V9.74501L14.3507 9.74501V5.49609C14.3507 5.08188 14.6865 4.74609 15.1007 4.74609L18.5007 4.74609C18.9149 4.74609 19.2507 5.08188 19.2507 5.49609L19.2507 18.497C19.2507 18.9112 18.9149 19.247 18.5007 19.247H15.1007ZM3.25073 11.9984C3.25073 12.2144 3.34204 12.4091 3.48817 12.546L8.09483 17.1556C8.38763 17.4485 8.86251 17.4487 9.15549 17.1559C9.44848 16.8631 9.44863 16.3882 9.15583 16.0952L5.81116 12.7484L16.0007 12.7484C16.4149 12.7484 16.7507 12.4127 16.7507 11.9984C16.7507 11.5842 16.4149 11.2484 16.0007 11.2484L5.81528 11.2484L9.15585 7.90554C9.44864 7.61255 9.44847 7.13767 9.15547 6.84488C8.86248 6.55209 8.3876 6.55226 8.09481 6.84525L3.52309 11.4202C3.35673 11.5577 3.25073 11.7657 3.25073 11.9984Z"
-          fill="currentColor"
-        />
-      </svg>
-    ),
+    title: "Operations & Config",
+    items: [
+      {
+        name: "Packages",
+        path: "/packages",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+            <path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12" />
+          </svg>
+        ),
+      },
+      {
+        name: "Services",
+        path: "/package-service",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M12 2L2 7l10 5 10-5-10-5z" />
+            <path d="M2 12l10 5 10-5" />
+            <path d="M2 17l10 5 10-5" />
+          </svg>
+        ),
+      },
+      {
+        name: "PaRRVA Compliance",
+        path: "/parrva-compliance",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        ),
+      },
+      {
+        name: "Corporate Actions",
+        path: "/corporate-actions",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+            <path d="M14 2v6h6M9 13h6M9 17h4" />
+          </svg>
+        ),
+      },
+      {
+        name: "Manual Orders",
+        path: "/manual-orders",
+        icon: (
+          <svg {...iconProps}>
+            <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2" />
+            <rect x="8" y="2" width="8" height="4" rx="1" />
+            <path d="M9 14l2 2 4-4" />
+          </svg>
+        ),
+      },
+      {
+        name: "Currency",
+        path: "/currency",
+        icon: (
+          <svg {...iconProps}>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M14.8 9A2 2 0 0013 8h-2a2 2 0 000 4h2a2 2 0 010 4h-2a2 2 0 01-1.8-1" />
+            <path d="M12 6v2m0 8v2" />
+          </svg>
+        ),
+      },
+      {
+        name: "Settings",
+        path: "/settings",
+        icon: (
+          <svg {...iconProps}>
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+          </svg>
+        ),
+      },
+    ],
   },
 ];
 
@@ -188,6 +330,27 @@ const AppSidebar: React.FC = () => {
   const pathname = usePathname();
   const router = useRouter();
   const [openSubMenu, setOpenSubMenu] = useState<string | null>(null);
+  const [menuSearch, setMenuSearch] = useState("");
+
+  const showText = isExpanded || isHovered || isMobileOpen;
+
+  const isActive = (path: string) => pathname === path;
+  const hasActiveSubItem = (subItems?: { path: string }[]) =>
+    subItems?.some((item) => pathname === item.path) ||
+    (subItems && pathname.startsWith("/user/"));
+
+  // Auto-open submenu when navigating to one of its routes
+  useEffect(() => {
+    for (const section of navSections) {
+      for (const item of section.items) {
+        if (item.subItems && hasActiveSubItem(item.subItems)) {
+          setOpenSubMenu(item.name);
+          return;
+        }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   const handleSignOut = () => {
     deleteCookie("authToken");
@@ -199,57 +362,71 @@ const AppSidebar: React.FC = () => {
     setOpenSubMenu(openSubMenu === navName ? null : navName);
   };
 
-  const isActive = (path: string) => pathname === path;
-  const hasActiveSubItem = (subItems?: { path: string }[]) => 
-    subItems?.some(item => pathname === item.path);
+  const filteredSections = useMemo(() => {
+    const q = menuSearch.trim().toLowerCase();
+    if (!q) return navSections;
+    return navSections
+      .map((section) => {
+        const matchedItems = section.items
+          .map((item) => {
+            const matchesParent = item.name.toLowerCase().includes(q);
+            const matchedSubs = item.subItems?.filter((s) =>
+              s.name.toLowerCase().includes(q)
+            );
+            if (matchesParent) return item;
+            if (matchedSubs && matchedSubs.length > 0) {
+              return { ...item, subItems: matchedSubs };
+            }
+            return null;
+          })
+          .filter(Boolean) as NavItem[];
+        return { ...section, items: matchedItems };
+      })
+      .filter((sec) => sec.items.length > 0);
+  }, [menuSearch]);
 
-  const renderMenuItems = (navItems: NavItem[]) => (
-    <ul className="flex flex-col gap-1.5">
-      {navItems.map((nav) => {
+  const renderMenuItems = (items: NavItem[]) => (
+    <ul className="flex flex-col gap-1">
+      {items.map((nav) => {
         const isItemActive = nav.path ? isActive(nav.path) : false;
-        const hasActiveSub = hasActiveSubItem(nav.subItems);
-        const showText = isExpanded || isHovered || isMobileOpen;
+        const hasActiveSub = Boolean(hasActiveSubItem(nav.subItems));
+        const active = isItemActive || hasActiveSub;
+        const isSubOpen = openSubMenu === nav.name || Boolean(menuSearch.trim());
+
+        const iconBoxClass = `flex items-center justify-center w-8 h-8 rounded-lg shrink-0 transition-all duration-200 ${
+          active
+            ? "bg-white/20 text-white dark:bg-gray-900/15 dark:text-gray-900"
+            : "bg-slate-100/90 dark:bg-gray-800/90 text-slate-500 dark:text-gray-400 group-hover:bg-gray-200/80 dark:group-hover:bg-gray-800 group-hover:text-gray-900 dark:group-hover:text-white"
+        }`;
 
         return (
           <li key={nav.name} className="relative">
-            {nav.name === "Sign Out" ? (
-              <button
-                onClick={handleSignOut}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gradient-to-r hover:from-red-50 hover:to-rose-50 dark:hover:from-red-900/10 dark:hover:to-rose-900/10 transition-all duration-200 group relative overflow-hidden"
-              >
-                <div className="absolute inset-0 bg-gradient-to-r from-red-500/0 via-red-500/5 to-red-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                <span className="relative z-10 flex-shrink-0 transition-transform duration-200 group-hover:scale-110">
-                  {nav.icon}
-                </span>
-                {showText && (
-                  <span className="relative z-10 font-medium text-sm whitespace-nowrap transition-all duration-200">
-                    {nav.name}
-                  </span>
-                )}
-              </button>
-            ) : nav.subItems ? (
+            {nav.subItems ? (
               <div>
                 <button
                   onClick={() => toggleSubMenu(nav.name)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group relative overflow-hidden ${
+                  title={!showText ? nav.name : undefined}
+                  className={`w-full flex items-center rounded-xl transition-all duration-200 group relative ${
+                    showText ? "gap-3 px-2.5 py-2" : "justify-center p-1.5"
+                  } ${
                     hasActiveSub
-                      ? "bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-500/30"
-                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 dark:hover:from-blue-900/10 dark:hover:to-indigo-900/10"
+                      ? "bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-md shadow-gray-900/15"
+                      : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-gray-800/60"
                   }`}
                 >
-                  {!hasActiveSub && (
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-500/0 via-blue-500/5 to-indigo-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  {hasActiveSub && showText && (
+                    <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-white/90 dark:bg-gray-900" />
                   )}
-                  <span className={`relative z-10 flex-shrink-0 transition-transform duration-200 ${hasActiveSub ? '' : 'group-hover:scale-110'}`}>
-                    {nav.icon}
-                  </span>
+                  <span className={iconBoxClass}>{nav.icon}</span>
                   {showText && (
                     <>
-                      <span className="relative z-10 font-medium text-sm whitespace-nowrap flex-1 text-left transition-all duration-200">
+                      <span className="font-medium text-[13.5px] whitespace-nowrap truncate flex-1 text-left">
                         {nav.name}
                       </span>
                       <svg
-                        className={`w-4 h-4 transition-transform duration-300 ${openSubMenu === nav.name ? 'rotate-180' : ''}`}
+                        className={`w-4 h-4 shrink-0 opacity-70 transition-transform duration-200 ${
+                          isSubOpen ? "rotate-180" : ""
+                        }`}
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -259,32 +436,39 @@ const AppSidebar: React.FC = () => {
                     </>
                   )}
                 </button>
-                {showText && openSubMenu === nav.name && (
-                  <div className="ml-4 mt-1.5 space-y-1 animate-in slide-in-from-top-2 duration-200">
-                    {nav.subItems.map((subItem) => (
-                      <Link
-                        key={subItem.path}
-                        href={subItem.path}
-                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm transition-all duration-200 ${
-                          isActive(subItem.path)
-                            ? "bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/20"
-                            : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800"
-                        }`}
-                      >
-                        <div className="w-1.5 h-1.5 rounded-full bg-current opacity-60" />
-                        <span className="font-medium">{subItem.name}</span>
-                        {subItem.new && (
-                          <span className="ml-auto px-2 py-0.5 text-xs font-semibold bg-green-500 text-white rounded-full">
-                            New
-                          </span>
-                        )}
-                        {subItem.pro && (
-                          <span className="ml-auto px-2 py-0.5 text-xs font-semibold bg-purple-500 text-white rounded-full">
-                            Pro
-                          </span>
-                        )}
-                      </Link>
-                    ))}
+                {showText && isSubOpen && (
+                  <div className="ml-5 mt-1 pl-3 border-l border-slate-200 dark:border-gray-800 space-y-0.5 animate-in slide-in-from-top-2 duration-200">
+                    {nav.subItems.map((subItem) => {
+                      const subActive = isActive(subItem.path);
+                      return (
+                        <Link
+                          key={subItem.path}
+                          href={subItem.path}
+                          className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] transition-all duration-150 ${
+                            subActive
+                              ? "bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white font-semibold"
+                              : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-gray-800/60"
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                              subActive ? "bg-gray-900 dark:bg-white" : "bg-current opacity-35"
+                            }`}
+                          />
+                          <span className="truncate">{subItem.name}</span>
+                          {subItem.new && (
+                            <span className="ml-auto px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500 text-white rounded-full">
+                              New
+                            </span>
+                          )}
+                          {subItem.pro && (
+                            <span className="ml-auto px-1.5 py-0.5 text-[10px] font-semibold bg-purple-500 text-white rounded-full">
+                              Pro
+                            </span>
+                          )}
+                        </Link>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -292,28 +476,23 @@ const AppSidebar: React.FC = () => {
               nav.path && (
                 <Link
                   href={nav.path}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group relative overflow-hidden ${
+                  title={nav.name}
+                  className={`flex items-center rounded-xl transition-all duration-200 group relative ${
+                    showText ? "gap-3 px-2.5 py-2" : "justify-center p-1.5"
+                  } ${
                     isItemActive
-                      ? "bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-500/30"
-                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 dark:hover:from-blue-900/10 dark:hover:to-indigo-900/10"
+                      ? "bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-md shadow-gray-900/15"
+                      : "text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-gray-800/60"
                   }`}
                 >
-                  {!isItemActive && (
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-500/0 via-blue-500/5 to-indigo-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  {isItemActive && showText && (
+                    <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-white/90 dark:bg-gray-900" />
                   )}
-                  {isItemActive && (
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 animate-pulse" />
-                  )}
-                  <span className={`relative z-10 flex-shrink-0 transition-transform duration-200 ${isItemActive ? '' : 'group-hover:scale-110'}`}>
-                    {nav.icon}
-                  </span>
+                  <span className={iconBoxClass}>{nav.icon}</span>
                   {showText && (
-                    <span className="relative z-10 font-medium text-sm whitespace-nowrap transition-all duration-200">
+                    <span className="font-medium text-[13.5px] whitespace-nowrap truncate">
                       {nav.name}
                     </span>
-                  )}
-                  {isItemActive && (
-                    <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-white rounded-l-full" />
                   )}
                 </Link>
               )
@@ -326,7 +505,7 @@ const AppSidebar: React.FC = () => {
 
   return (
     <aside
-      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 left-0 bg-white dark:bg-gray-900 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 shadow-xl dark:shadow-gray-950/50
+      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 left-0 bg-white dark:bg-gray-900 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-r border-slate-200/90 dark:border-gray-800 shadow-xs
         ${
           isExpanded || isMobileOpen
             ? "w-[290px]"
@@ -335,63 +514,146 @@ const AppSidebar: React.FC = () => {
             : "w-[90px]"
         }
         ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
-        lg:translate-x-0
-        before:absolute before:inset-y-0 before:right-0 before:w-px before:bg-gradient-to-b before:from-transparent before:via-gray-200 dark:before:via-gray-800 before:to-transparent`}
+        lg:translate-x-0`}
       onMouseEnter={() => !isExpanded && setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* Logo Section */}
-      <div className="py-8 px-5 flex items-center border-b border-gray-100 dark:border-gray-800">
-        <Link href="/" className="relative group">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg blur opacity-0 group-hover:opacity-20 transition-opacity duration-300" />
+      {/* Logo Header */}
+      <div
+        className={`h-[74px] shrink-0 flex items-center border-b border-slate-100 dark:border-gray-800 ${
+          showText ? "px-5 justify-between" : "px-3 justify-center"
+        }`}
+      >
+        <Link href="/" className="flex items-center gap-2.5">
           <Image
             src="/images/logo/logo2.png"
             alt="Logo"
-            width={150}
-            height={40}
-            className="relative z-10"
+            width={showText ? 136 : 42}
+            height={36}
+            className="object-contain transition-all duration-200 dark:invert"
           />
         </Link>
+        {showText && (
+          <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-[10px] font-bold uppercase tracking-wider border border-gray-200 dark:border-gray-700">
+            CRM
+          </span>
+        )}
       </div>
 
-      {/* Navigation Section */}
-      <div className="flex-1 flex flex-col overflow-y-auto px-3 py-4 custom-scrollbar">
-        <nav className="flex-1">{renderMenuItems(navItems)}</nav>
-        
-        {/* Bottom Gradient Fade */}
-        <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-white dark:from-gray-900 to-transparent pointer-events-none" />
+      {/* Quick Menu Search */}
+      {showText && (
+        <div className="px-3.5 pt-3 pb-1 shrink-0">
+          <div className="relative">
+            <svg
+              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="text"
+              value={menuSearch}
+              onChange={(e) => setMenuSearch(e.target.value)}
+              placeholder="Quick jump..."
+              className="w-full pl-9 pr-8 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-gray-800 bg-slate-50/80 dark:bg-gray-800/60 text-slate-700 dark:text-gray-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-gray-900/20 dark:focus:ring-white/20 focus:border-gray-900 dark:focus:border-white transition-all"
+            />
+            {menuSearch && (
+              <button
+                type="button"
+                onClick={() => setMenuSearch("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-gray-200 text-xs font-bold"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Categorized Navigation */}
+      <div className="flex-1 flex flex-col overflow-y-auto px-3 py-3 custom-scrollbar">
+        <nav className="flex-1 space-y-5">
+          {filteredSections.length > 0 ? (
+            filteredSections.map((section, idx) => (
+              <div key={section.title}>
+                {showText ? (
+                  <p className="px-3 mb-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-500">
+                    {section.title}
+                  </p>
+                ) : (
+                  idx > 0 && (
+                    <div className="mx-3 mb-2 border-t border-slate-100 dark:border-gray-800" />
+                  )
+                )}
+                {renderMenuItems(section.items)}
+              </div>
+            ))
+          ) : (
+            <div className="text-center py-8 px-3">
+              <p className="text-xs text-slate-400 dark:text-gray-500">
+                No menu matching &ldquo;{menuSearch}&rdquo;
+              </p>
+            </div>
+          )}
+        </nav>
+      </div>
+
+      {/* Footer Sign Out */}
+      <div className="p-3 border-t border-slate-100 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0">
+        <button
+          onClick={handleSignOut}
+          title={!showText ? "Sign Out" : undefined}
+          className={`w-full flex items-center rounded-xl text-slate-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all duration-200 group ${
+            showText ? "gap-3 px-2.5 py-2" : "justify-center p-1.5"
+          }`}
+        >
+          <span className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0 bg-slate-100/90 dark:bg-gray-800/90 text-slate-500 dark:text-gray-400 group-hover:bg-red-100 dark:group-hover:bg-red-900/40 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
+            <svg {...iconProps}>
+              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
+              <path d="M16 17l5-5-5-5" />
+              <path d="M21 12H9" />
+            </svg>
+          </span>
+          {showText && (
+            <span className="font-medium text-[13.5px] whitespace-nowrap">
+              Sign Out
+            </span>
+          )}
+        </button>
       </div>
 
       <style jsx global>{`
         .custom-scrollbar::-webkit-scrollbar {
-          width: 6px;
+          width: 4px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
           background: transparent;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: linear-gradient(to bottom, #3b82f6, #6366f1);
+          background: rgba(15, 23, 42, 0.25);
           border-radius: 3px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: linear-gradient(to bottom, #2563eb, #4f46e5);
+          background: rgba(15, 23, 42, 0.55);
         }
-        
+
         @keyframes slide-in-from-top-2 {
           from {
             opacity: 0;
-            transform: translateY(-8px);
+            transform: translateY(-6px);
           }
           to {
             opacity: 1;
             transform: translateY(0);
           }
         }
-        
+
         .animate-in {
           animation-duration: 200ms;
         }
-        
+
         .slide-in-from-top-2 {
           animation-name: slide-in-from-top-2;
         }

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { toast } from "react-hot-toast";
 import ComponentCard from "@/components/common/ComponentCard";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+import TableActionButtons from "@/components/common/TableActionButtons";
 import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { portfolioManagementServiceApi } from "@/services/portfolioManagementServiceApi";
@@ -717,95 +718,158 @@ export default function AssetClassTemplatesPage() {
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <div className="space-y-6">
       <PageBreadcrumb pageTitle="Asset Class Templates" />
 
-      <div className="mt-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        {/* Filter buttons */}
-        <div className="flex flex-wrap gap-2 p-1 bg-gray-100 dark:bg-gray-800 rounded-xl">
-          {(["ALL", "STOCK", "MUTUALFUND", "ETF"] as const).map((type) => (
-            <button
-              key={type}
-              onClick={() => setFilterType(type)}
-              className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all ${
-                filterType === type
-                  ? "bg-white text-blue-600 shadow-sm dark:bg-gray-700 dark:text-blue-400 font-bold"
-                  : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-              }`}
-            >
-              {type === "ALL" && "All Templates"}
-              {type === "STOCK" && "Direct Stocks"}
-              {type === "MUTUALFUND" && "Mutual Funds"}
-              {type === "ETF" && "ETFs"}
-            </button>
-          ))}
+      {/* Top KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Total Templates
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
+              </svg>
+            </span>
+          </div>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">{templates.length}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Pre-configured asset mixes</p>
         </div>
 
-        <button
-          onClick={handleOpenAddModal}
-          className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 shadow-sm transition-all"
-        >
-          + Add Template
-        </button>
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Showing Filtered
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.207A1 1 0 013 6.5V4z" />
+              </svg>
+            </span>
+          </div>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">{filteredTemplates.length}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Active filter: {filterType}</p>
+        </div>
+
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Type Breakdown
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+              </svg>
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5 mt-1">
+            <span className="px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-200 text-xs font-bold">
+              Stock: {templates.filter((t) => (t.portfolioType || "STOCK") === "STOCK").length}
+            </span>
+            <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+              MF: {templates.filter((t) => t.portfolioType === "MUTUALFUND").length}
+            </span>
+            <span className="px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-xs font-bold">
+              ETF: {templates.filter((t) => t.portfolioType === "ETF").length}
+            </span>
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Across all asset classes</p>
+        </div>
       </div>
 
-      <div className="mt-6">
-        <ComponentCard title="Active Templates">
+      {/* Main Card */}
+      <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs space-y-5">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="flex flex-wrap gap-1.5 p-1 bg-slate-100 dark:bg-gray-800 rounded-xl">
+            {(["ALL", "STOCK", "MUTUALFUND", "ETF"] as const).map((type) => (
+              <button
+                key={type}
+                onClick={() => setFilterType(type)}
+                className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-all ${
+                  filterType === type
+                    ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900 shadow-xs"
+                    : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+                }`}
+              >
+                {type === "ALL" && "All Templates"}
+                {type === "STOCK" && "Direct Stocks"}
+                {type === "MUTUALFUND" && "Mutual Funds"}
+                {type === "ETF" && "ETFs"}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={handleOpenAddModal}
+            className="inline-flex items-center gap-2 rounded-xl bg-gray-900 dark:bg-white px-5 py-2.5 text-sm font-semibold text-white hover:bg-black dark:hover:bg-gray-100 shadow-md shadow-gray-900/15 transition-all active:scale-95"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            Add Template
+          </button>
+        </div>
+
+        <div className="overflow-hidden rounded-2xl border border-gray-200/80 dark:border-gray-800">
           {isLoading ? (
-            <div className="py-10 text-center text-gray-500">Loading templates...</div>
+            <div className="py-12 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
+              Loading templates...
+            </div>
           ) : templates.length === 0 ? (
-            <div className="py-10 text-center text-gray-500">No pre-configured templates found. Add one to get started!</div>
+            <div className="py-14 text-center text-sm text-gray-500 dark:text-gray-400">
+              No pre-configured templates found. Add one to get started!
+            </div>
           ) : filteredTemplates.length === 0 ? (
-            <div className="py-10 text-center text-gray-500">No templates found matching the selected filter.</div>
+            <div className="py-14 text-center text-sm text-gray-500 dark:text-gray-400">
+              No templates found matching the selected filter.
+            </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                <thead className="bg-gray-50 dark:bg-gray-800">
+              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
+                <thead className="bg-slate-50/80 dark:bg-gray-800/60">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Template Name</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Target Type</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Asset Class / Category</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Stock Allocations</th>
-                    <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Actions</th>
+                    <th className="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-gray-400">Template Name</th>
+                    <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-gray-400">Target Type</th>
+                    <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-gray-400">Asset Class / Category</th>
+                    <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-gray-400">Stock Allocations</th>
+                    <th className="px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-gray-400">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-900">
+                <tbody className="divide-y divide-gray-100 bg-white dark:divide-gray-800 dark:bg-gray-900">
                   {filteredTemplates.map(tpl => (
-                    <tr key={tpl.id} className="hover:bg-gray-55 dark:hover:bg-gray-800">
-                      <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-gray-900 dark:text-white">
+                    <tr key={tpl.id} className="hover:bg-slate-50/70 dark:hover:bg-gray-800/50 transition-colors">
+                      <td className="whitespace-nowrap px-5 py-4 text-sm font-semibold text-gray-900 dark:text-white">
                         {tpl.templateName || `Template #${tpl.id}`}
                       </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-550 dark:text-gray-300">
-                        {tpl.portfolioType === "MUTUALFUND" ? "Mutual Funds" : tpl.portfolioType === "ETF" ? "ETFs" : "Direct Stocks"}
+                      <td className="whitespace-nowrap px-4 py-4 text-xs font-semibold text-gray-700 dark:text-gray-300">
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-gray-800">
+                          {tpl.portfolioType === "MUTUALFUND" ? "Mutual Funds" : tpl.portfolioType === "ETF" ? "ETFs" : "Direct Stocks"}
+                        </span>
                       </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-550 dark:text-gray-300">
+                      <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-700 dark:text-gray-300">
                         {allCategories[tpl.category] || tpl.category}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-300 max-w-xs">
+                      <td className="px-4 py-4 text-sm text-gray-500 dark:text-gray-300 max-w-xs">
                         <div className="flex flex-wrap gap-1.5">
                           {(Array.isArray(tpl.stocks) ? tpl.stocks : JSON.parse((tpl.stocks as unknown as string) || "[]")).map((item: TemplateStock, idx: number) => (
-                            <span 
-                              key={idx} 
-                              className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
+                            <span
+                              key={idx}
+                              className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-900 dark:bg-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700"
                             >
                               {getStockName(item.selectValue?.toString() || "", item.label)}: {item.weight}%
                             </span>
                           ))}
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-medium">
-                        <button
-                          onClick={() => handleOpenEditModal(tpl)}
-                          className="mr-3 text-blue-600 hover:text-blue-900 dark:text-blue-400"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(tpl.id)}
-                          className="text-red-600 hover:text-red-900 dark:text-red-400"
-                        >
-                          Delete
-                        </button>
+                      <td className="whitespace-nowrap px-5 py-4 text-right">
+                        <TableActionButtons
+                          onEdit={() => handleOpenEditModal(tpl)}
+                          onDelete={() => handleDelete(tpl.id)}
+                          editTitle={`Edit ${tpl.templateName || `Template #${tpl.id}`}`}
+                          deleteTitle={`Delete ${tpl.templateName || `Template #${tpl.id}`}`}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -813,7 +877,7 @@ export default function AssetClassTemplatesPage() {
               </table>
             </div>
           )}
-        </ComponentCard>
+        </div>
       </div>
     </div>
   );

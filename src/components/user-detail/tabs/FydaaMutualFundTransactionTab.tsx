@@ -206,7 +206,7 @@ export default function FydaaMutualFundTransactionTab({
                         <td className="px-6 py-4 whitespace-nowrap">
                           <button
                             onClick={() => toggleRow(transaction.transactionId)}
-                            className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 text-sm font-medium"
+                            className="text-gray-900 hover:text-gray-900 dark:text-gray-100 dark:hover:text-white text-sm font-medium"
                           >
                             {isExpanded ? 'Hide Details' : 'View Details'}
                           </button>

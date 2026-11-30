@@ -1079,17 +1079,17 @@ export default function PaRRVACompliancePage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 shadow-sm dark:border-indigo-900/60 dark:bg-indigo-950/20">
+        <div className="rounded-2xl border border-gray-200 bg-gray-100/80 p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-800 dark:text-indigo-300">
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-gray-200">
               SEBI Gateway Status
             </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-200">
               🛡️
             </span>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-base font-bold text-indigo-900 dark:text-indigo-200">
+            <span className="text-base font-bold text-gray-900 dark:text-gray-100">
               NSE PDC Live
             </span>
             <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
@@ -1302,7 +1302,7 @@ export default function PaRRVACompliancePage() {
                             <td className="px-5 py-4 text-xs">
                               <div className="flex flex-col gap-1">
                                 {p.packageName && (
-                                  <span className="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 w-fit">
+                                  <span className="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-900 dark:bg-gray-800 dark:text-gray-200 w-fit">
                                     {p.packageName}
                                   </span>
                                 )}
@@ -1566,7 +1566,7 @@ export default function PaRRVACompliancePage() {
                                   </div>
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     {p.packageName && (
-                                      <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
+                                      <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-900 dark:bg-gray-800 dark:text-gray-200">
                                         {p.packageName}
                                       </span>
                                     )}
@@ -2072,7 +2072,7 @@ export default function PaRRVACompliancePage() {
                         onClick={() => setReportFormat(item.id)}
                         className={`rounded-xl px-3 py-2 text-xs font-bold transition-all ${
                           reportFormat === item.id
-                            ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
+                            ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900 shadow-md shadow-gray-900/20"
                             : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300"
                         }`}
                       >
@@ -2100,7 +2100,7 @@ export default function PaRRVACompliancePage() {
                   type="button"
                   onClick={handleGenerateReport}
                   disabled={generatingReport}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 hover:opacity-95 disabled:opacity-50 transition-all"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gray-900 via-purple-600 to-pink-600 py-3 text-sm font-bold text-white shadow-lg shadow-gray-900/20 hover:opacity-95 disabled:opacity-50 transition-all"
                 >
                   {generatingReport ? (
                     <>
@@ -2122,11 +2122,11 @@ export default function PaRRVACompliancePage() {
               </div>
 
               {/* Certificate Mockup Preview */}
-              <div className="rounded-2xl border border-indigo-200 bg-gradient-to-b from-indigo-50/40 via-white to-slate-50 p-6 dark:border-indigo-900/60 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 flex flex-col justify-between">
+              <div className="rounded-2xl border border-gray-200 bg-gradient-to-b from-gray-100/40 via-white to-slate-50 p-6 dark:border-gray-700 dark:from-slate-900 dark:via-slate-900 dark:to-gray-700/30 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between border-b border-indigo-100 pb-4 dark:border-indigo-900/60">
+                  <div className="flex items-center justify-between border-b border-gray-200 pb-4 dark:border-gray-700">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-900 dark:text-gray-100">
                         CarePaRRVA Official
                       </span>
                       <h4 className="text-base font-bold text-gray-900 dark:text-white">
@@ -2292,7 +2292,7 @@ export default function PaRRVACompliancePage() {
                         <td className="px-4 py-3 text-xs text-gray-600 dark:text-gray-300">
                           {log.exchange}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-indigo-600 dark:text-indigo-400">
+                        <td className="px-4 py-3 font-mono text-xs text-gray-900 dark:text-gray-100">
                           {log.ackNumber}
                         </td>
                         <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">

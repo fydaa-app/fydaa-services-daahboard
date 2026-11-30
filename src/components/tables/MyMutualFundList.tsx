@@ -9,6 +9,7 @@ import {
 import Badge from "../ui/badge/Badge";
 import { toast } from "react-hot-toast";
 import EditMyMutualFundModal from "@/components/form/admin-form/EditMyMutualFund";
+import TableActionButtons from "@/components/common/TableActionButtons";
 
 interface ReturnEntry {
   period: string;
@@ -218,23 +219,14 @@ export default function MutualFundListTable({ mutualfunds, error, onRefresh }: M
                         {new Date(mutualfund.updatedAt).toLocaleString()}
                       </TableCell>
                       <TableCell className="px-4 py-3">
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => handleOpenEditModal(mutualfund)}
-                            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-sm font-medium text-blue-600 shadow-theme-xs hover:bg-gray-50 hover:text-blue-800 dark:border-gray-700 dark:bg-gray-800 dark:text-blue-400 dark:hover:bg-white/[0.03] dark:hover:text-blue-300"
-                            aria-label={`Edit ${mutualfund.stockName}`}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => handleDeleteMutualFund(mutualfund.id)}
-                            disabled={isDeleting === mutualfund.id}
-                            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-theme-sm font-medium text-red-600 shadow-theme-xs hover:bg-gray-50 hover:text-red-800 dark:border-gray-700 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-white/[0.03] dark:hover:text-red-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                            aria-label={`Delete ${mutualfund.stockName}`}
-                          >
-                            {isDeleting === mutualfund.id ? 'Deleting...' : 'Delete'}
-                          </button>
-                        </div>
+                        <TableActionButtons
+                          size="sm"
+                          onEdit={() => handleOpenEditModal(mutualfund)}
+                          onDelete={() => handleDeleteMutualFund(mutualfund.id)}
+                          isDeleting={isDeleting === mutualfund.id}
+                          editTitle={`Edit ${mutualfund.stockName}`}
+                          deleteTitle={`Delete ${mutualfund.stockName}`}
+                        />
                       </TableCell>
                     </TableRow>
                   );

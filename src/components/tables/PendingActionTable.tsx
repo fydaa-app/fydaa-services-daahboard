@@ -289,8 +289,8 @@ export default function PendingActionTable({
                       <button
                         className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${
                           isExpanded
-                            ? "bg-indigo-100 text-indigo-600"
-                            : "bg-gray-100 text-gray-400 hover:bg-indigo-50 hover:text-indigo-500"
+                            ? "bg-gray-100 text-gray-900"
+                            : "bg-gray-100 text-gray-400 hover:bg-gray-100 hover:text-gray-800"
                         }`}
                         onClick={(e) => { e.stopPropagation(); onToggleRow(user.userId); }}
                       >
@@ -306,7 +306,7 @@ export default function PendingActionTable({
 
                   {/* Expanded Detail Row */}
                   {isExpanded && (
-                    <TableRow className="bg-indigo-50/40 dark:bg-white/[0.01]">
+                    <TableRow className="bg-gray-100/80 dark:bg-white/[0.01]">
                       <td colSpan={5} className="px-8 py-5">
                         {user.sellPendingAction && <SellSection data={user.sellPendingAction} />}
                         {user.fixPendingAction && <FixSection data={user.fixPendingAction} />}

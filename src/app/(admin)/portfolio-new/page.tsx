@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import ComponentCard from "@/components/common/ComponentCard";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import PortfolioListTableNew from "@/components/tables/PortfolioListTableNew";
+import TableSkeleton from "@/components/common/TableSkeleton";
 import Cookies from 'js-cookie';
 import { useRouter, useSearchParams } from "next/navigation";
 import Pagination from "@/components/tables/Pagination";
@@ -403,205 +403,235 @@ export default function PortfolioNewTablesPage() {
     const hasActiveFilters = filters.goalId || filters.packageId || filters.planId || filters.termId;
 
     return (
-        <div>
+        <div className="space-y-6">
             <PageBreadcrumb pageTitle="Portfolios New" />
-            <div className="space-y-6">
-                <ComponentCard title="Portfolio New List">
-                    <div className="space-y-4">
-                        {/* Search and Filter Controls */}
-                        <div className="flex items-center justify-between gap-4">
-                            <form onSubmit={handleSearch} className="flex-1 max-w-md">
-                                <div className="relative">
-                                    <span className="absolute -translate-y-1/2 left-4 top-1/2 pointer-events-none">
-                                        <svg
-                                            className="fill-gray-500 dark:fill-gray-400"
-                                            width="20"
-                                            height="20"
-                                            viewBox="0 0 20 20"
-                                            fill="none"
-                                            xmlns="http://www.w3.org/2000/svg"
-                                        >
-                                            <path
-                                                fillRule="evenodd"
-                                                clipRule="evenodd"
-                                                d="M3.04175 9.37363C3.04175 5.87693 5.87711 3.04199 9.37508 3.04199C12.8731 3.04199 15.7084 5.87693 15.7084 9.37363C15.7084 12.8703 12.8731 15.7053 9.37508 15.7053C5.87711 15.7053 3.04175 12.8703 3.04175 9.37363ZM9.37508 1.54199C5.04902 1.54199 1.54175 5.04817 1.54175 9.37363C1.54175 13.6991 5.04902 17.2053 9.37508 17.2053C11.2674 17.2053 13.003 16.5344 14.357 15.4176L17.177 18.238C17.4699 18.5309 17.9448 18.5309 18.2377 18.238C18.5306 17.9451 18.5306 17.4703 18.2377 17.1774L15.418 14.3573C16.5365 13.0033 17.2084 11.2669 17.2084 9.37363C17.2084 5.04817 13.7011 1.54199 9.37508 1.54199Z"
-                                                fill=""
-                                            />
+
+            {/* Top KPI Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+                    <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            Total Portfolios
+                        </span>
+                        <span className="w-8 h-8 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 flex items-center justify-center">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                            </svg>
+                        </span>
+                    </div>
+                    <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                        {apiResponse.totalItems}
+                    </p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        {hasActiveFilters ? "Filtered portfolio results" : "All configured portfolios"}
+                    </p>
+                </div>
+
+                <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+                    <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            Active Filters
+                        </span>
+                        <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.207A1 1 0 013 6.5V4z" />
+                            </svg>
+                        </span>
+                    </div>
+                    <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                        {Object.values(filters).filter(Boolean).length}
+                    </p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Goal / Package / Plan / Term filters
+                    </p>
+                </div>
+
+                <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-xs">
+                    <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            Pagination
+                        </span>
+                        <span className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                            </svg>
+                        </span>
+                    </div>
+                    <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                        Page {apiResponse.currentPage} <span className="text-sm font-medium text-gray-400">/ {apiResponse.totalPages || 1}</span>
+                    </p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        Showing {apiResponse.items.length} of {apiResponse.totalItems} portfolios
+                    </p>
+                </div>
+            </div>
+
+            {/* Main Card */}
+            <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs space-y-5">
+                <div className="space-y-4">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <form onSubmit={handleSearch} className="flex-1 max-w-md">
+                            <div className="relative">
+                                <svg className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                                <input
+                                    ref={inputRef}
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search portfolios... (⌘K)"
+                                    className="w-full pl-10 pr-12 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/60 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900/20 dark:focus:ring-white/20 focus:border-gray-900 dark:focus:border-white transition-all"
+                                />
+                                {isSearching && (
+                                    <span className="absolute -translate-y-1/2 right-3 top-1/2">
+                                        <svg className="animate-spin h-4 w-4 text-gray-900" fill="none" viewBox="0 0 24 24">
+                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                                         </svg>
                                     </span>
-                                    <input
-                                        ref={inputRef}
-                                        type="text"
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        placeholder="Search portfolios..."
-                                        className="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-200 bg-transparent py-2.5 pl-12 pr-14 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:bg-white/[0.03] dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
-                                    />
-                                    {isSearching && (
-                                        <span className="absolute -translate-y-1/2 right-4 top-1/2">
-                                            <svg className="animate-spin h-5 w-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                            </svg>
-                                        </span>
-                                    )}
-                                </div>
-                            </form>
-                            
-                            <div className="flex items-center gap-2">
-                                <button
-                                    onClick={() => setShowFilters(!showFilters)}
-                                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
-                                        hasActiveFilters 
-                                            ? 'bg-brand-50 border-brand-200 text-brand-700 dark:bg-brand-900/20 dark:border-brand-800 dark:text-brand-300' 
-                                            : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-white/[0.03]'
-                                    }`}
-                                >
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.207A1 1 0 013 6.5V4z" />
-                                    </svg>
-                                    Filters
-                                    {hasActiveFilters && (
-                                        <span className="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-brand-500 rounded-full">
-                                            {Object.values(filters).filter(Boolean).length}
-                                        </span>
-                                    )}
-                                </button>
-                                
-                                <button
-                                    onClick={() => router.push('/portfolio-new/create')}
-                                    className="shrink-0 bg-brand-500 text-white hover:bg-brand-600 
-                                    focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 px-4 py-2 
-                                    rounded-lg text-sm font-medium disabled:opacity-70 disabled:cursor-not-allowed"
-                                >
-                                    Add New Portfolio
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Filter Dropdowns */}
-                        {showFilters && (
-                            <div className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700">
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                    {/* Goal Filter */}
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                            Goal
-                                        </label>
-                                        <select
-                                            value={filters.goalId}
-                                            onChange={(e) => handleFilterChange('goalId', e.target.value)}
-                                            className="w-full h-10 px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                                        >
-                                            <option value="">All Goals</option>
-                                            {goals.map((goal) => (
-                                                <option key={goal.id} value={goal.id}>
-                                                    {goal.goalName}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-                                    {/* Package Filter */}
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                            Package
-                                        </label>
-                                        <select
-                                            value={filters.packageId}
-                                            onChange={(e) => handleFilterChange('packageId', e.target.value)}
-                                            className="w-full h-10 px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                                        >
-                                            <option value="">All Packages</option>
-                                            {packages.map((pkg) => (
-                                                <option key={pkg.id} value={pkg.id}>
-                                                    {pkg.packageName}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-                                    {/* Plan Filter */}
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                            Plan
-                                        </label>
-                                        <select
-                                            value={filters.planId}
-                                            onChange={(e) => handleFilterChange('planId', e.target.value)}
-                                            className="w-full h-10 px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                                        >
-                                            <option value="">All Plans</option>
-                                            {planOptions.map((plan) => (
-                                                <option key={plan.id} value={plan.id}>
-                                                    {plan.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-                                    {/* Term Filter */}
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                            Term
-                                        </label>
-                                        <select
-                                            value={filters.termId}
-                                            onChange={(e) => handleFilterChange('termId', e.target.value)}
-                                            className="w-full h-10 px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                                        >
-                                            <option value="">All Terms</option>
-                                            {termOptions.map((term) => (
-                                                <option key={term.id} value={term.id}>
-                                                    {term.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                </div>
-
-                                {/* Clear Filters Button */}
-                                {hasActiveFilters && (
-                                    <div className="mt-4 flex justify-end">
-                                        <button
-                                            onClick={handleClearFilters}
-                                            className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
-                                        >
-                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                            </svg>
-                                            Clear all filters
-                                        </button>
-                                    </div>
                                 )}
                             </div>
-                        )}
+                        </form>
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <button
+                                onClick={() => setShowFilters(!showFilters)}
+                                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
+                                    hasActiveFilters
+                                        ? "bg-gray-100 border-gray-200 text-gray-900 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200"
+                                        : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+                                }`}
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.207A1 1 0 013 6.5V4z" />
+                                </svg>
+                                Filters
+                                {hasActiveFilters && (
+                                    <span className="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-gray-900 rounded-full">
+                                        {Object.values(filters).filter(Boolean).length}
+                                    </span>
+                                )}
+                            </button>
+
+                            <button
+                                onClick={() => router.push('/portfolio-new/create')}
+                                className="inline-flex items-center gap-2 bg-gray-900 text-white hover:bg-black dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100 px-5 py-2.5 rounded-xl text-sm font-semibold shadow-md shadow-gray-900/15 transition-all active:scale-95"
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                </svg>
+                                Add New Portfolio
+                            </button>
+                        </div>
                     </div>
-                    
-                    {renderErrorState()}
-                    
 
-
-                    {!error && (
-                        <PortfolioListTableNew 
-                            portfolios={apiResponse.items} 
-                            error={null}
-                            getPlanName={getPlanName}
-                            getPlanTermName={getPlanTermName}
-                            onRefresh={fetchData}
-                        />
-                    )}
-
-                    {!error && apiResponse.totalItems > 0 && (
-                        <div className="mt-4">
-                            <Pagination
-                                currentPage={apiResponse.currentPage}
-                                totalPages={apiResponse.totalPages}
-                                onPageChange={handlePageChange}
-                            />
+                    {showFilters && (
+                        <div className="p-4 bg-slate-50/80 dark:bg-gray-800/50 rounded-2xl border border-gray-200 dark:border-gray-700">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div>
+                                    <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Goal</label>
+                                    <select
+                                        value={filters.goalId}
+                                        onChange={(e) => handleFilterChange('goalId', e.target.value)}
+                                        className="w-full h-10 px-3 text-sm border border-gray-200 rounded-xl bg-white dark:bg-gray-900 dark:border-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-gray-900/20 dark:focus:ring-white/20"
+                                    >
+                                        <option value="">All Goals</option>
+                                        {goals.map((goal) => (
+                                            <option key={goal.id} value={goal.id}>{goal.goalName}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Package</label>
+                                    <select
+                                        value={filters.packageId}
+                                        onChange={(e) => handleFilterChange('packageId', e.target.value)}
+                                        className="w-full h-10 px-3 text-sm border border-gray-200 rounded-xl bg-white dark:bg-gray-900 dark:border-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-gray-900/20 dark:focus:ring-white/20"
+                                    >
+                                        <option value="">All Packages</option>
+                                        {packages.map((pkg) => (
+                                            <option key={pkg.id} value={pkg.id}>{pkg.packageName}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Plan</label>
+                                    <select
+                                        value={filters.planId}
+                                        onChange={(e) => handleFilterChange('planId', e.target.value)}
+                                        className="w-full h-10 px-3 text-sm border border-gray-200 rounded-xl bg-white dark:bg-gray-900 dark:border-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-gray-900/20 dark:focus:ring-white/20"
+                                    >
+                                        <option value="">All Plans</option>
+                                        {planOptions.map((plan) => (
+                                            <option key={plan.id} value={plan.id}>{plan.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Term</label>
+                                    <select
+                                        value={filters.termId}
+                                        onChange={(e) => handleFilterChange('termId', e.target.value)}
+                                        className="w-full h-10 px-3 text-sm border border-gray-200 rounded-xl bg-white dark:bg-gray-900 dark:border-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-gray-900/20 dark:focus:ring-white/20"
+                                    >
+                                        <option value="">All Terms</option>
+                                        {termOptions.map((term) => (
+                                            <option key={term.id} value={term.id}>{term.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                            {hasActiveFilters && (
+                                <div className="mt-3 flex justify-end">
+                                    <button
+                                        onClick={handleClearFilters}
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+                                    >
+                                        Clear all filters
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     )}
-                </ComponentCard>
+                </div>
+
+                {renderErrorState()}
+
+                {!error && (
+                    isSearching && apiResponse.items.length === 0 ? (
+                        <TableSkeleton rows={6} columns={6} label="Loading portfolios..." />
+                    ) : (
+                        <div className="relative">
+                            {isSearching && (
+                                <div className="absolute inset-0 bg-white/60 dark:bg-gray-900/60 z-10 flex items-center justify-center rounded-2xl backdrop-blur-[1px]">
+                                    <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Loading portfolios...</span>
+                                </div>
+                            )}
+                            <PortfolioListTableNew
+                                portfolios={apiResponse.items}
+                                error={null}
+                                getPlanName={getPlanName}
+                                getPlanTermName={getPlanTermName}
+                                onRefresh={fetchData}
+                            />
+                        </div>
+                    )
+                )}
+
+                {!error && apiResponse.totalItems > 0 && (
+                    <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-800">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                            Showing page <span className="font-semibold text-gray-700 dark:text-gray-200">{apiResponse.currentPage}</span> of{" "}
+                            <span className="font-semibold text-gray-700 dark:text-gray-200">{apiResponse.totalPages}</span> ({apiResponse.totalItems} total portfolios)
+                        </p>
+                        <Pagination
+                            currentPage={apiResponse.currentPage}
+                            totalPages={apiResponse.totalPages}
+                            onPageChange={handlePageChange}
+                        />
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -21,7 +21,7 @@ export default function ReportsTab({
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="p-6 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
+        <div className="p-6 bg-gradient-to-br from-blue-50 to-gray-100 dark:from-blue-900/20 dark:to-gray-700/20 rounded-xl border border-blue-200 dark:border-blue-800">
           <div className="flex items-center mb-4">
             <div className="p-3 bg-blue-100 dark:bg-blue-900/50 rounded-lg mr-4">
               <svg className="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
