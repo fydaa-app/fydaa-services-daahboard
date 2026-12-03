@@ -198,3 +198,53 @@ export async function getUserAccountLedgersList(
     },
   };
 }
+
+export interface ManualPaymentPayload {
+  userId: number;
+  paymentDate: string;
+  amount: number;
+  paymentType: string;
+  paymentNo?: string;
+  particulars?: string;
+}
+
+export interface ManualPaymentResponse {
+  success: boolean;
+  message: string;
+  data?: {
+    ledgerId: number;
+    userId: number;
+    paymentDate: string;
+    amount: number;
+    closingBalance: number;
+    recalculatedRows: number;
+  };
+}
+
+export async function addManualLedgerPayment(
+  payload: ManualPaymentPayload
+): Promise<ManualPaymentResponse> {
+  const baseUrl = getPaymentBaseUrl();
+  const token = getAuthToken();
+
+  const response = await fetch(`${baseUrl}/subscription/manual-payment`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (response.status === 401) {
+    handleUnauthorized();
+    throw new Error("Unauthorized");
+  }
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error((result?.message as string | undefined) || "Failed to add manual payment");
+  }
+
+  return result as ManualPaymentResponse;
+}
